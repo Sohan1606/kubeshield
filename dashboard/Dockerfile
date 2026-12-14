@@ -5,6 +5,7 @@ RUN npm ci --ignore-scripts --no-fund --no-audit
 COPY dashboard/ ./
 RUN npm run build
 FROM nginx:1.30-alpine@sha256:f0727776f9401cbf050049551a438f4a5343b007220b14c9432af54a0bb9a849
+RUN apk --no-cache upgrade
 COPY dashboard/nginx.conf /etc/nginx/nginx.conf
 COPY --from=ui /ui/dist /usr/share/nginx/html
 USER 101:101

@@ -6,7 +6,10 @@ RUN go mod download
 COPY agent/ ./
 RUN make && go test ./...
 FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
-RUN apt-get update && apt-get install -y --no-install-recommends libbpf1 ca-certificates && rm -r /var/lib/apt/lists/*
+RUN apt-get --error-on=any update \
+    && DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends upgrade \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libbpf1 ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /opt/agent
 COPY --from=build /src/build/ .
 USER 65532:65532
