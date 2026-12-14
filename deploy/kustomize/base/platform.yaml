@@ -1,0 +1,1305 @@
+---
+# Source: kubeshield/crds/applicationprofile-crd.yaml
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata: {name: applicationprofiles.kubeshield.ai}
+spec:
+  group: kubeshield.ai
+  scope: Namespaced
+  names: {kind: ApplicationProfile, singular: applicationprofile, plural: applicationprofiles, shortNames: [ksap]}
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      additionalPrinterColumns:
+        - {name: Workload, type: string, jsonPath: .spec.workloadName}
+        - {name: Source, type: string, jsonPath: .spec.namespace}
+        - {name: Version, type: integer, jsonPath: .spec.version}
+        - {name: Phase, type: string, jsonPath: .spec.profile.status}
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              required: [workloadName, namespace, container, revision, version, profile]
+              properties:
+                workloadName: {type: string, minLength: 1, maxLength: 253}
+                namespace: {type: string, minLength: 1, maxLength: 253}
+                container: {type: string, minLength: 1, maxLength: 253}
+                revision: {type: string, minLength: 1, maxLength: 512}
+                version: {type: integer, minimum: 1}
+                profile:
+                  type: object
+                  required: [status, baseline, current]
+                  x-kubernetes-preserve-unknown-fields: true
+                  properties:
+                    status: {type: string, enum: [learning, monitoring]}
+                    baseline: {type: object, x-kubernetes-preserve-unknown-fields: true}
+                    current: {type: object, x-kubernetes-preserve-unknown-fields: true}
+
+---
+# Source: kubeshield/crds/responsepolicy-crd.yaml
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata: {name: responsepolicies.kubeshield.ai}
+spec:
+  group: kubeshield.ai
+  scope: Namespaced
+  names: {kind: ResponsePolicy, singular: responsepolicy, plural: responsepolicies, shortNames: [ksrp]}
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              properties:
+                namespaces: {type: array, maxItems: 100, items: {type: string, maxLength: 63}}
+                maxTier: {type: integer, minimum: 1, maximum: 4, default: 1}
+                halfLifeSeconds: {type: integer, minimum: 30, maximum: 86400, default: 600}
+                repeatThreshold: {type: integer, minimum: 2, maximum: 100, default: 3}
+                cooldownSeconds: {type: integer, minimum: 0, maximum: 86400, default: 180}
+                allowNodeCordon: {type: boolean, default: false}
+                allowImageBlock: {type: boolean, default: false}
+
+---
+# Source: kubeshield/crds/threatrule-crd.yaml
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata: {name: threatrules.kubeshield.ai}
+spec:
+  group: kubeshield.ai
+  scope: Namespaced
+  names: {kind: ThreatRule, singular: threatrule, plural: threatrules, shortNames: [kstr]}
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              required: [rule, condition, output, technique]
+              properties:
+                rule: {type: string, minLength: 2, maxLength: 120}
+                desc: {type: string, maxLength: 1024}
+                condition: {type: string, minLength: 1, maxLength: 1024}
+                output: {type: string, minLength: 1, maxLength: 360}
+                technique: {type: string, pattern: '^T[0-9]{4}(\.[0-9]{3})?$'}
+                severity: {type: number, minimum: 0, maximum: 10}
+                priority: {type: string, enum: [EMERGENCY, ALERT, CRITICAL, ERROR, WARNING, NOTICE, INFORMATIONAL, DEBUG], default: WARNING}
+                enabled: {type: boolean, default: true}
+                sequence: {type: array, maxItems: 5, items: {type: string, maxLength: 1024}}
+                within: {type: integer, minimum: 1, maximum: 300}
+                same_pid: {type: boolean}
+                same_path: {type: boolean}
+                distinct: {type: string, enum: [fd.rip, fd.rport, dns.name]}
+                threshold: {type: integer, minimum: 2, maximum: 64}
+                tags: {type: array, maxItems: 20, items: {type: string, maxLength: 128}}
+
+---
+# Source: kubeshield/templates/namespace.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kubeshield-system
+  labels:
+    app.kubernetes.io/part-of: kubeshield
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+# Source: kubeshield/templates/network-policies.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: default-deny, namespace: kubeshield-system}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# Source: kubeshield/templates/network-policies.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: dns, namespace: kubeshield-system}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}, podSelector: {matchLabels: {k8s-app: kube-dns}}}]
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+---
+# Source: kubeshield/templates/network-policies.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: application-egress, namespace: kubeshield-system}
+spec:
+  podSelector:
+    matchExpressions: [{key: app, operator: In, values: [api-gateway, detection-engine, response-controller, migrate]}]
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: timescaledb}}}]
+      ports: [{port: 5432}]
+    - to: [{podSelector: {matchLabels: {app: redis}}}]
+      ports: [{port: 6379}]
+    - to:
+        - ipBlock: {cidr: "10.96.0.1/32"}
+      ports: [{port: 443}, {port: 6443}]
+---
+# Source: kubeshield/templates/network-policies.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: protect-redis, namespace: kubeshield-system}
+spec:
+  podSelector: {matchLabels: {app: redis}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions: [{key: app, operator: In, values: [api-gateway, detection-engine, response-controller, migrate]}]
+      ports: [{port: 6379}]
+---
+# Source: kubeshield/templates/network-policies.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: protect-timescaledb, namespace: kubeshield-system}
+spec:
+  podSelector: {matchLabels: {app: timescaledb}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions: [{key: app, operator: In, values: [api-gateway, detection-engine, response-controller, migrate]}]
+      ports: [{port: 5432}]
+---
+# Source: kubeshield/templates/network-policies.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: sensor, namespace: kubeshield-system}
+spec:
+  podSelector:
+    matchExpressions: [{key: app, operator: In, values: [ebpf-agent, attack-simulator]}]
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: detection-engine}}}]
+      ports: [{port: 50051}]
+---
+# Source: kubeshield/templates/network-policies.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: inventory, namespace: kubeshield-system}
+spec:
+  podSelector: {matchLabels: {app: ebpf-agent}}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock: {cidr: "10.96.0.1/32"}
+      ports: [{port: 443}, {port: 6443}]
+---
+# Source: kubeshield/templates/network-policies.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: collect, namespace: kubeshield-system}
+spec:
+  podSelector: {matchLabels: {app: detection-engine}}
+  policyTypes: [Ingress]
+  ingress:
+    - ports: [{port: 50051}]
+      from:
+        - podSelector: {matchLabels: {app: ebpf-agent}}
+        - ipBlock: {cidr: "10.0.0.0/8"}
+---
+# Source: kubeshield/templates/network-policies.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: web, namespace: kubeshield-system}
+spec:
+  podSelector: {matchLabels: {app: dashboard}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ingress-nginx}}}]
+      ports: [{port: 8080}]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: api-gateway}}}]
+      ports: [{port: 8080}]
+---
+# Source: kubeshield/templates/network-policies.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: backend, namespace: kubeshield-system}
+spec:
+  podSelector: {matchLabels: {app: api-gateway}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: dashboard}}}]
+      ports: [{port: 8080}]
+---
+# Source: kubeshield/templates/network-policies.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: monitoring, namespace: kubeshield-system}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/part-of: kubeshield}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}}]
+      ports: [{port: 8080}, {port: 8090}, {port: 19100}, {port: 19101}]
+---
+# Source: kubeshield/templates/network-policies.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: broker-quorum, namespace: kubeshield-system}
+spec:
+  podSelector: {matchLabels: {app: kafka}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: kafka}}}]
+      ports: [{port: 9092}, {port: 9093}]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: kafka}}}]
+      ports: [{port: 9092}, {port: 9093}]
+---
+# Source: kubeshield/templates/hpa.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: dashboard, namespace: kubeshield-system}
+spec:
+  maxUnavailable: 1
+  selector: {matchLabels: {app: dashboard}}
+---
+# Source: kubeshield/templates/hpa.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: api-gateway, namespace: kubeshield-system}
+spec:
+  maxUnavailable: 1
+  selector: {matchLabels: {app: api-gateway}}
+---
+# Source: kubeshield/templates/hpa.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: detection-engine, namespace: kubeshield-system}
+spec:
+  maxUnavailable: 1
+  selector: {matchLabels: {app: detection-engine}}
+---
+# Source: kubeshield/templates/rbac.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: ebpf-agent, namespace: kubeshield-system}
+automountServiceAccountToken: false
+---
+# Source: kubeshield/templates/rbac.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: detection-engine, namespace: kubeshield-system}
+automountServiceAccountToken: false
+---
+# Source: kubeshield/templates/rbac.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: api-gateway, namespace: kubeshield-system}
+automountServiceAccountToken: false
+---
+# Source: kubeshield/templates/rbac.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: dashboard, namespace: kubeshield-system}
+automountServiceAccountToken: false
+---
+# Source: kubeshield/templates/rbac.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: response-controller, namespace: kubeshield-system}
+automountServiceAccountToken: false
+---
+# Source: kubeshield/templates/rbac.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: timescaledb, namespace: kubeshield-system}
+automountServiceAccountToken: false
+---
+# Source: kubeshield/templates/rbac.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: redis, namespace: kubeshield-system}
+automountServiceAccountToken: false
+---
+# Source: kubeshield/templates/rbac.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: kafka, namespace: kubeshield-system}
+automountServiceAccountToken: false
+---
+# Source: kubeshield/templates/rbac.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: migrate, namespace: kubeshield-system}
+automountServiceAccountToken: false
+---
+# Source: kubeshield/templates/rbac.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: console-viewer, namespace: kubeshield-system}
+automountServiceAccountToken: false
+---
+# Source: kubeshield/templates/configmaps.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: kubeshield-config, namespace: kubeshield-system}
+data:
+  KS_MODE: cluster
+  KS_NAMESPACE: "kubeshield-system"
+  PUBLIC_ORIGIN: "https://kubeshield.local"
+  JWT_ISSUER: ""
+  JWT_AUDIENCE: "kubeshield"
+  KS_IDENTITIES: "{\"system:serviceaccount:kubeshield-system:console-viewer\":\"viewer\"}"
+  LEARNING_SECONDS: "1800"
+  STREAM_SHARDS: "16"
+  RETENTION_DAYS: "7"
+  RULES_DIR: /srv/rules
+  KS_ENABLE_MODELS: "false"
+  KS_TRUSTED_API: ""
+  KS_SHELL_ALLOW: ""
+  KS_ALLOW_FIXTURES: "false"
+  KS_ALLOW_NAMESPACES: ""
+  KS_ENFORCE: "false"
+  KS_MAX_TIER: "1"
+  KS_ALLOW_CORDON: "false"
+  KS_ALLOW_IMAGE_BLOCK: "false"
+  KS_TRUSTED_PROXY_CIDRS: ""
+  KS_CAPTURE_LOGS: "false"
+  KS_ADMISSION: "false"
+  OTEL_EXPORTER_OTLP_ENDPOINT: ""
+---
+# Source: kubeshield/templates/configmaps.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: detection-rules, namespace: kubeshield-system}
+data:
+  container-escape.yaml: |
+    - rule: Container escape indicators
+      id: namespace-change
+      condition: evt.type = mount or (evt.type in (setns, unshare) and evt.mount_namespace = true)
+      output: Unexpected mount or mount namespace operation
+      priority: CRITICAL
+      technique: T1611
+      severity: 9.6
+  crypto-mining.yaml: |
+    - rule: Crypto mining indicators
+      id: mining-traffic
+      condition: fd.l4proto = stratum or dns.name contains mining-pool or dns.name contains nanopool or dns.name contains nicehash or dns.name contains minexmr
+      output: Mining protocol marker or mining-pool DNS suffix
+      priority: CRITICAL
+      technique: T1496
+      severity: 8.7
+  data-exfiltration.yaml: |
+    - rule: Outbound transfer after sensitive access
+      id: sensitive-egress
+      condition: evt.type = connect and fd.external = true
+      sequence:
+        - evt.type in (open, openat, read) and (fd.name startswith /etc/kubernetes/pki/ or fd.name = /etc/shadow)
+      within: 30
+      output: Sensitive path and external connection closely correlated, transfer not confirmed
+      priority: CRITICAL
+      technique: T1041
+      severity: 8.6
+    - rule: DNS burst
+      id: dns-fanout
+      condition: dns.name != ""
+      distinct: dns.name
+      within: 10
+      threshold: 12
+      output: Rapid changes in observed domain suffixes
+      priority: NOTICE
+      technique: T1071.004
+      severity: 2.5
+  default-rules.yaml: |
+    - rule: Shell spawned in workload
+      id: shell-in-container
+      desc: Shell execution outside the operator-approved workload list
+      condition: evt.type = execve and proc.name in (sh, bash, ash, dash, zsh, ksh) and not container.shell_allowed = true
+      output: Unexpected shell in non-shell workload
+      priority: WARNING
+      technique: T1059.004
+      severity: 6.4
+    - rule: Download followed by execution
+      id: download-execute
+      condition: evt.type = execve
+      sequence:
+        - evt.type = execve and proc.name in (curl, wget)
+        - evt.type = chmod and evt.executable = true
+      within: 90
+      same_path: true
+      output: Transfer client followed by permission change and execution of the changed path
+      priority: CRITICAL
+      technique: T1105
+      severity: 8.4
+    - rule: Sensitive file read
+      id: sensitive-file
+      condition: evt.type in (open, openat, read) and evt.is_read = true and (fd.name = /etc/shadow or fd.name startswith /etc/kubernetes/pki/)
+      output: Attempted access to protected credential material
+      priority: ERROR
+      technique: T1552.001
+      severity: 7.6
+    - rule: Reverse shell indicators
+      id: socket-shell
+      sequence:
+        - evt.type = socket
+        - evt.type = dup2 and evt.arg.target in (0, 1, 2)
+      within: 15
+      same_pid: true
+      condition: evt.type = execve and proc.name in (sh, bash, ash, dash, zsh, ksh)
+      output: Socket, stream redirection and shell observed in one process
+      priority: CRITICAL
+      technique: T1059.004
+      severity: 9.4
+    - rule: Unapproved Kubernetes exec or copy
+      id: api-exec
+      condition: evt.type = execve and proc.name = kubectl and evt.verb in (exec, cp) and k8s.api_approved = false
+      output: Kubernetes command from a workload outside the API access policy
+      priority: CRITICAL
+      technique: T1609
+      severity: 8.1
+    - rule: Kubernetes API credential alert
+      id: api-credential
+      condition: evt.type = api and evt.verb = denied
+      output: API authorization denial from correlated audit telemetry
+      priority: WARNING
+      technique: T1078
+      severity: 5.7
+  lateral-movement.yaml: |
+    - rule: Service discovery burst
+      id: service-discovery
+      condition: evt.type = connect
+      distinct: fd.rport
+      threshold: 8
+      within: 15
+      output: Unexpected fan-out to multiple service ports
+      priority: ERROR
+      technique: T1046
+      severity: 6.7
+    - rule: New administrative service edge
+      id: remote-service
+      condition: evt.type = connect and fd.rport in (22, 3389) and fd.rip != ""
+      output: Workload initiated a remote administration connection
+      priority: WARNING
+      technique: T1021
+      severity: 5.2
+  privilege-escalation.yaml: |
+    - rule: Privilege escalation indicators
+      id: privilege-change
+      condition: evt.type = capset or (evt.type = setuid and user.uid != 0 and evt.arg.target = 0) or (evt.type = chmod and evt.setid = true)
+      output: Capability modification or privileged identity transition attempted
+      priority: ERROR
+      technique: T1548.001
+      severity: 7.8
+    - rule: Process tracing attempted
+      id: process-trace
+      condition: evt.type = ptrace
+      output: Cross-process tracing request needs review
+      priority: WARNING
+      technique: T1055.008
+      severity: 4.7
+---
+# Source: kubeshield/templates/configmaps.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: postgres-init, namespace: kubeshield-system}
+data:
+  910-runtime.sh: |
+    #!/bin/sh
+    set -eu
+    # This is only run when the database volume is FIRST initialized.
+    psql -X -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<'SQL'
+    \getenv pass KS_RUNTIME_PASSWORD
+    CREATE ROLE ks_runtime LOGIN PASSWORD :'pass' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+    REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+    GRANT CONNECT ON DATABASE kubeshield TO ks_runtime;
+    SQL
+---
+# Source: kubeshield/templates/response-controller-deployment.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: evidence, namespace: kubeshield-system}
+spec:
+  accessModes: [ReadWriteOnce]
+
+  resources:
+    requests: {storage: 10Gi}
+---
+# Source: kubeshield/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kubeshield-system-ebpf-agent
+rules:
+  - {apiGroups: [''], resources: [pods], verbs: [list]}
+---
+# Source: kubeshield/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kubeshield-system-api-gateway
+rules:
+  - {apiGroups: [authentication.k8s.io], resources: [tokenreviews], verbs: [create]}
+---
+# Source: kubeshield/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kubeshield-system-ebpf-agent
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: kubeshield-system-ebpf-agent}
+subjects: [{kind: ServiceAccount, name: ebpf-agent, namespace: kubeshield-system}]
+---
+# Source: kubeshield/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kubeshield-system-api-gateway
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: kubeshield-system-api-gateway}
+subjects: [{kind: ServiceAccount, name: api-gateway, namespace: kubeshield-system}]
+---
+# Source: kubeshield/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kubeshield-system-detection-engine
+  namespace: kubeshield-system
+rules:
+  - {apiGroups: [kubeshield.ai], resources: [applicationprofiles], verbs: [get, create, update]}
+  - {apiGroups: [kubeshield.ai], resources: [threatrules], verbs: [list]}
+---
+# Source: kubeshield/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kubeshield-system-response-controller
+  namespace: kubeshield-system
+rules:
+  - {apiGroups: [coordination.k8s.io], resources: [leases], verbs: [create]}
+  - {apiGroups: [coordination.k8s.io], resources: [leases], resourceNames: [kubeshield-response], verbs: [get, update]}
+  - {apiGroups: [kubeshield.ai], resources: [responsepolicies], resourceNames: [default], verbs: [get]}
+---
+# Source: kubeshield/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kubeshield-system-detection-engine
+  namespace: kubeshield-system
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: kubeshield-system-detection-engine}
+subjects: [{kind: ServiceAccount, name: detection-engine, namespace: kubeshield-system}]
+---
+# Source: kubeshield/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kubeshield-system-response-controller
+  namespace: kubeshield-system
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: kubeshield-system-response-controller}
+subjects: [{kind: ServiceAccount, name: response-controller, namespace: kubeshield-system}]
+---
+# Source: kubeshield/templates/kafka-statefulset.yaml
+apiVersion: v1
+kind: Service
+metadata: {name: kafka, namespace: kubeshield-system}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector: {app: kafka}
+  ports:
+    - {name: broker, port: 9092}
+    - {name: controller, port: 9093}
+---
+# Source: kubeshield/templates/services.yaml
+apiVersion: v1
+kind: Service
+metadata: {name: api-gateway, namespace: kubeshield-system}
+spec:
+  selector: {app: api-gateway}
+  ports:
+    - {name: main, port: 8080, targetPort: 8080}
+---
+# Source: kubeshield/templates/services.yaml
+apiVersion: v1
+kind: Service
+metadata: {name: dashboard, namespace: kubeshield-system}
+spec:
+  selector: {app: dashboard}
+  ports:
+    - {name: main, port: 8080, targetPort: 8080}
+---
+# Source: kubeshield/templates/services.yaml
+apiVersion: v1
+kind: Service
+metadata: {name: detection-engine, namespace: kubeshield-system}
+spec:
+  selector: {app: detection-engine}
+  ports:
+    - {name: main, port: 8080, targetPort: 8080}
+    - {name: grpc, port: 50051, targetPort: 50051}
+---
+# Source: kubeshield/templates/services.yaml
+apiVersion: v1
+kind: Service
+metadata: {name: redis, namespace: kubeshield-system}
+spec:
+  selector: {app: redis}
+  ports:
+    - {name: main, port: 6379, targetPort: 6379}
+---
+# Source: kubeshield/templates/services.yaml
+apiVersion: v1
+kind: Service
+metadata: {name: response-controller, namespace: kubeshield-system}
+spec:
+  selector: {app: response-controller}
+  ports:
+    - {name: main, port: 8090, targetPort: 8090}
+---
+# Source: kubeshield/templates/services.yaml
+apiVersion: v1
+kind: Service
+metadata: {name: timescaledb, namespace: kubeshield-system}
+spec:
+  selector: {app: timescaledb}
+  ports:
+    - {name: main, port: 5432, targetPort: 5432}
+---
+# Source: kubeshield/templates/ebpf-agent-daemonset.yaml
+apiVersion: apps/v1
+kind: DaemonSet
+metadata: {name: ebpf-agent, namespace: kubeshield-system}
+spec:
+  selector: {matchLabels: {app: ebpf-agent}}
+  updateStrategy: {type: RollingUpdate, rollingUpdate: {maxUnavailable: 1}}
+  template:
+    metadata:
+      labels: {app: ebpf-agent, app.kubernetes.io/part-of: kubeshield}
+      annotations: {prometheus.io/scrape: 'true', prometheus.io/port: '19100'}
+    spec:
+      hostPID: true
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      nodeSelector: {kubernetes.io/os: linux}
+      tolerations: [{operator: Exists}]
+      serviceAccountName: ebpf-agent
+      automountServiceAccountToken: true
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 65532
+        runAsNonRoot: true
+        runAsGroup: 65532
+        fsGroup: 65532
+        # Only the sensor needs BPF/perf syscalls. Supply a specific Localhost
+        # seccomp allowlist in hardened environments.
+        seccompProfile: {type: Unconfined}
+      containers:
+        - name: ebpf-agent
+          image: "registry.invalid/kubeshield/agent:0.1.0"
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            privileged: false
+            capabilities:
+              drop: [ALL]
+              add: [BPF, PERFMON, SYS_RESOURCE]
+          env:
+            - {name: NODE_NAME, valueFrom: {fieldRef: {fieldPath: spec.nodeName}}}
+            - {name: SAMPLE_HOT_EVERY, value: "64"}
+            - {name: EXCLUDE_NAMESPACES, value: "kube-system,kube-public,kube-node-lease,kubeshield-system,kubeshield-system,ks-fixtures"}
+            - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: ""}
+            - {name: OTEL_SERVICE_NAME, value: kubeshield-agent}
+          ports: [{name: metrics, containerPort: 19100}]
+          readinessProbe: {httpGet: {path: /readyz, port: metrics}, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /readyz, port: metrics}, initialDelaySeconds: 60}
+          resources:
+            limits:
+              cpu: 500m
+              memory: 384Mi
+            requests:
+              cpu: 40m
+              memory: 100Mi
+          volumeMounts:
+            - {name: tracefs, mountPath: /sys/kernel/tracing, readOnly: true}
+            - {name: btf, mountPath: /sys/kernel/btf, readOnly: true}
+            - {name: cgroup, mountPath: /host/cgroup, readOnly: true}
+            - {name: identity, mountPath: /etc/kubeshield/tls, readOnly: true}
+      volumes:
+        - {name: tracefs, hostPath: {path: /sys/kernel/tracing, type: Directory}}
+        - {name: btf, hostPath: {path: /sys/kernel/btf, type: Directory}}
+        - {name: cgroup, hostPath: {path: /sys/fs/cgroup, type: Directory}}
+        - {name: identity, secret: {secretName: kubeshield-agent-tls, defaultMode: 0440}}
+---
+# Source: kubeshield/templates/api-gateway-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  namespace: kubeshield-system
+  labels: {app: api-gateway, app.kubernetes.io/part-of: kubeshield}
+spec:
+  replicas: 2
+  revisionHistoryLimit: 4
+  selector: {matchLabels: {app: api-gateway}}
+  strategy: {type: RollingUpdate, rollingUpdate: {maxUnavailable: 0, maxSurge: 1}}
+  template:
+    metadata:
+      labels: {app: api-gateway, app.kubernetes.io/part-of: kubeshield}
+      annotations:
+        prometheus.io/scrape: 'true'
+        prometheus.io/port: "8080"
+        prometheus.io/scheme: http
+        checksum/settings: 4781a68a5f0dff382004a19776ffe1c9b53afe85b255f257e48aba4076b8cae8
+    spec:
+      serviceAccountName: api-gateway
+      automountServiceAccountToken: true
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: {matchLabels: {app: api-gateway}}
+      containers:
+        - name: api-gateway
+          image: "registry.invalid/kubeshield/engine:0.1.0"
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            privileged: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ['ALL']}
+          ports:
+            - {name: http, containerPort: 8080}
+          startupProbe:
+            httpGet: {path: /healthz, port: http, scheme: HTTP}
+            failureThreshold: 40
+            periodSeconds: 5
+          readinessProbe:
+            httpGet: {path: /readyz, port: http, scheme: HTTP}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http, scheme: HTTP}
+            periodSeconds: 20
+            timeoutSeconds: 5
+          envFrom:
+            - configMapRef: {name: kubeshield-config}
+            - secretRef: {name: kubeshield-runtime}
+          env:
+            - {name: KS_SERVICE, value: gateway}
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1Gi
+            requests:
+              cpu: 125m
+              memory: 384Mi
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: policies, mountPath: /srv/rules, readOnly: true}
+      volumes:
+        - {name: tmp, emptyDir: {sizeLimit: 128Mi}}
+        - {name: policies, configMap: {name: detection-rules}}
+---
+# Source: kubeshield/templates/dashboard-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dashboard
+  namespace: kubeshield-system
+  labels: {app: dashboard, app.kubernetes.io/part-of: kubeshield}
+spec:
+  replicas: 2
+  revisionHistoryLimit: 4
+  selector: {matchLabels: {app: dashboard}}
+  strategy: {type: RollingUpdate, rollingUpdate: {maxUnavailable: 0, maxSurge: 1}}
+  template:
+    metadata:
+      labels: {app: dashboard, app.kubernetes.io/part-of: kubeshield}
+      annotations:
+        prometheus.io/scrape: 'true'
+        prometheus.io/port: "8080"
+        prometheus.io/scheme: http
+        checksum/settings: 4781a68a5f0dff382004a19776ffe1c9b53afe85b255f257e48aba4076b8cae8
+    spec:
+      serviceAccountName: dashboard
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: {matchLabels: {app: dashboard}}
+      containers:
+        - name: dashboard
+          image: "registry.invalid/kubeshield/dashboard:0.1.0"
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            privileged: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ['ALL']}
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe: {httpGet: {path: /healthz, port: http}}
+          livenessProbe: {httpGet: {path: /healthz, port: http}}
+          resources:
+            limits:
+              cpu: 300m
+              memory: 128Mi
+            requests:
+              cpu: 25m
+              memory: 32Mi
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: tmp, emptyDir: {sizeLimit: 128Mi}}
+---
+# Source: kubeshield/templates/detection-engine-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: detection-engine
+  namespace: kubeshield-system
+  labels: {app: detection-engine, app.kubernetes.io/part-of: kubeshield}
+spec:
+  replicas: 3
+  revisionHistoryLimit: 4
+  selector: {matchLabels: {app: detection-engine}}
+  strategy: {type: RollingUpdate, rollingUpdate: {maxUnavailable: 0, maxSurge: 1}}
+  template:
+    metadata:
+      labels: {app: detection-engine, app.kubernetes.io/part-of: kubeshield}
+      annotations:
+        prometheus.io/scrape: 'true'
+        prometheus.io/port: "8080"
+        prometheus.io/scheme: http
+        checksum/settings: 4781a68a5f0dff382004a19776ffe1c9b53afe85b255f257e48aba4076b8cae8
+    spec:
+      serviceAccountName: detection-engine
+      automountServiceAccountToken: true
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: {matchLabels: {app: detection-engine}}
+      containers:
+        - name: detection-engine
+          image: "registry.invalid/kubeshield/engine:0.1.0"
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            privileged: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ['ALL']}
+          ports:
+            - {name: http, containerPort: 8080}
+            - {name: grpc, containerPort: 50051}
+          startupProbe:
+            httpGet: {path: /healthz, port: http, scheme: HTTP}
+            failureThreshold: 40
+            periodSeconds: 5
+          readinessProbe:
+            httpGet: {path: /readyz, port: http, scheme: HTTP}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http, scheme: HTTP}
+            periodSeconds: 20
+            timeoutSeconds: 5
+          envFrom:
+            - configMapRef: {name: kubeshield-config}
+            - secretRef: {name: kubeshield-runtime}
+          env:
+            - {name: KS_SERVICE, value: detector}
+            - {name: MODEL_DIR, value: /srv/detection-engine/app/models}
+          resources:
+            limits:
+              cpu: "2"
+              memory: 2Gi
+            requests:
+              cpu: 250m
+              memory: 512Mi
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: policies, mountPath: /srv/rules, readOnly: true}
+            - {name: tls, mountPath: /etc/kubeshield/tls, readOnly: true}
+      volumes:
+        - {name: tmp, emptyDir: {sizeLimit: 128Mi}}
+        - {name: policies, configMap: {name: detection-rules}}
+        - {name: tls, secret: {secretName: kubeshield-detector-tls, defaultMode: 0440}}
+---
+# Source: kubeshield/templates/response-controller-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: response-controller
+  namespace: kubeshield-system
+  labels: {app: response-controller, app.kubernetes.io/part-of: kubeshield}
+spec:
+  replicas: 1
+  revisionHistoryLimit: 4
+  selector: {matchLabels: {app: response-controller}}
+  strategy: {type: Recreate}
+  template:
+    metadata:
+      labels: {app: response-controller, app.kubernetes.io/part-of: kubeshield}
+      annotations:
+        prometheus.io/scrape: 'true'
+        prometheus.io/port: "8090"
+        prometheus.io/scheme: http
+        checksum/settings: 4781a68a5f0dff382004a19776ffe1c9b53afe85b255f257e48aba4076b8cae8
+    spec:
+      serviceAccountName: response-controller
+      automountServiceAccountToken: true
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: {matchLabels: {app: response-controller}}
+      containers:
+        - name: response-controller
+          image: "registry.invalid/kubeshield/controller:0.1.0"
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            privileged: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ['ALL']}
+          ports:
+            - {name: http, containerPort: 8090}
+          startupProbe:
+            httpGet: {path: /healthz, port: http, scheme: HTTP}
+            failureThreshold: 40
+            periodSeconds: 5
+          readinessProbe:
+            httpGet: {path: /readyz, port: http, scheme: HTTP}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http, scheme: HTTP}
+            periodSeconds: 20
+            timeoutSeconds: 5
+          envFrom:
+            - configMapRef: {name: kubeshield-config}
+            - secretRef: {name: kubeshield-runtime}
+          env:
+            - {name: KS_SERVICE, value: controller}
+            - {name: EVIDENCE_BUCKET, value: ""}
+            - {name: S3_ENDPOINT, value: ""}
+          resources:
+            limits:
+              cpu: 500m
+              memory: 768Mi
+            requests:
+              cpu: 80m
+              memory: 192Mi
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: evidence, mountPath: /var/lib/kubeshield/evidence}
+      volumes:
+        - {name: tmp, emptyDir: {sizeLimit: 128Mi}}
+        - {name: evidence, persistentVolumeClaim: {claimName: evidence}}
+---
+# Source: kubeshield/templates/hpa.yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: detection-engine, namespace: kubeshield-system}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: detection-engine}
+  minReplicas: 3
+  maxReplicas: 9
+  behavior:
+    scaleDown: {stabilizationWindowSeconds: 300}
+  metrics:
+    - type: Resource
+      resource: {name: cpu, target: {type: Utilization, averageUtilization: 70}}
+---
+# Source: kubeshield/templates/kafka-statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: kafka, namespace: kubeshield-system}
+spec:
+  serviceName: kafka
+  podManagementPolicy: Parallel
+  replicas: 3
+  selector: {matchLabels: {app: kafka}}
+  template:
+    metadata: {labels: {app: kafka, app.kubernetes.io/part-of: kubeshield}}
+    spec:
+      serviceAccountName: kafka
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: kafka
+          image: apache/kafka:4.1.2@sha256:5cc2a2fd93fa2687b44015eee04fb2c3edd9e526bd64bf8bec5ff1e268772e0e
+          securityContext:
+            allowPrivilegeEscalation: false
+            privileged: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ['ALL']}
+          command: [/bin/sh,-ec]
+          args:
+            - |
+              id=${HOSTNAME##*-}
+              cat > /tmp/server.properties <<PROPS
+              process.roles=broker,controller
+              node.id=$id
+              controller.quorum.voters=0@kafka-0.kafka:9093,1@kafka-1.kafka:9093,2@kafka-2.kafka:9093
+              listeners=BROKER://:9092,CONTROLLER://:9093
+              advertised.listeners=BROKER://$HOSTNAME.kafka:9092
+              listener.security.protocol.map=BROKER:PLAINTEXT,CONTROLLER:PLAINTEXT
+              inter.broker.listener.name=BROKER
+              controller.listener.names=CONTROLLER
+              log.dirs=/data/kraft
+              offsets.topic.replication.factor=3
+              transaction.state.log.replication.factor=3
+              transaction.state.log.min.isr=2
+              default.replication.factor=3
+              min.insync.replicas=2
+              auto.create.topics.enable=false
+              log.retention.hours=48
+              PROPS
+              /opt/kafka/bin/kafka-storage.sh format --ignore-formatted -t "$CLUSTER_ID" -c /tmp/server.properties
+              exec /opt/kafka/bin/kafka-server-start.sh /tmp/server.properties
+          env:
+            - {name: CLUSTER_ID, value: "MkU3OEVBNTcwNTJENDM2Qk"}
+            - {name: LOG_DIR, value: /tmp/logs}
+            - {name: KAFKA_HEAP_OPTS, value: '-Xms384m -Xmx768m'}
+          ports: [{name: broker, containerPort: 9092}, {name: controller, containerPort: 9093}]
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1536Mi
+            requests:
+              cpu: 250m
+              memory: 640Mi
+          readinessProbe: {tcpSocket: {port: broker}, periodSeconds: 10}
+          livenessProbe: {tcpSocket: {port: broker}, initialDelaySeconds: 180}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: tmp, emptyDir: {sizeLimit: 512Mi}}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+
+        resources: {requests: {storage: 15Gi}}
+---
+# Source: kubeshield/templates/redis-statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: redis, namespace: kubeshield-system}
+spec:
+  serviceName: redis
+  replicas: 1
+  selector: {matchLabels: {app: redis}}
+  template:
+    metadata: {labels: {app: redis, app.kubernetes.io/part-of: kubeshield}}
+    spec:
+      serviceAccountName: redis
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: redis
+          image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+          securityContext:
+            allowPrivilegeEscalation: false
+            privileged: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ['ALL']}
+          args: [redis-server, /run/ks/redis.conf]
+          env:
+            - {name: REDISCLI_AUTH, valueFrom: {secretKeyRef: {name: kubeshield-cache, key: REDISCLI_AUTH}}}
+          ports: [{name: redis, containerPort: 6379}]
+          resources:
+            limits:
+              cpu: "1"
+              memory: 768Mi
+            requests:
+              cpu: 100m
+              memory: 128Mi
+          readinessProbe: {exec: {command: [sh, -ec, 'redis-cli ping | grep PONG']}, timeoutSeconds: 4}
+          livenessProbe: {tcpSocket: {port: redis}, initialDelaySeconds: 30}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: config, mountPath: /run/ks, readOnly: true}
+      volumes:
+        - name: config
+          secret: {secretName: kubeshield-cache, defaultMode: 0440, items: [{key: redis.conf, path: redis.conf}]}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+
+        resources: {requests: {storage: 8Gi}}
+---
+# Source: kubeshield/templates/timescaledb-statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: timescaledb, namespace: kubeshield-system}
+spec:
+  serviceName: timescaledb
+  replicas: 1
+  selector: {matchLabels: {app: timescaledb}}
+  template:
+    metadata: {labels: {app: timescaledb, app.kubernetes.io/part-of: kubeshield}}
+    spec:
+      serviceAccountName: timescaledb
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+      terminationGracePeriodSeconds: 80
+      containers:
+        - name: timescaledb
+          image: timescale/timescaledb:2.32.3-pg17@sha256:5e9d87b4a007faff6d15c1c9cef8dfecdb7a178a5dcc5cc01aac942504c97764
+          securityContext:
+            allowPrivilegeEscalation: false
+            privileged: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ['ALL']}
+          env:
+            - {name: POSTGRES_DB, value: kubeshield}
+            - {name: POSTGRES_USER, value: ks_owner}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+            - {name: NO_TS_TUNE, value: 'true'}
+            - {name: POSTGRES_PASSWORD, valueFrom: {secretKeyRef: {name: kubeshield-database, key: POSTGRES_PASSWORD}}}
+            - {name: KS_RUNTIME_PASSWORD, valueFrom: {secretKeyRef: {name: kubeshield-database, key: KS_RUNTIME_PASSWORD}}}
+          args: ['postgres','-c','shared_preload_libraries=timescaledb','-c','max_connections=180','-c','timescaledb.telemetry_level=off']
+          ports: [{name: db, containerPort: 5432}]
+          resources:
+            limits:
+              cpu: "2"
+              memory: 2Gi
+            requests:
+              cpu: 300m
+              memory: 512Mi
+          readinessProbe: {exec: {command: [pg_isready, -U, ks_owner, -h, '127.0.0.1', -d, kubeshield]}, timeoutSeconds: 4}
+          livenessProbe: {tcpSocket: {port: db}, initialDelaySeconds: 120, failureThreshold: 6}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: run, mountPath: /var/run/postgresql}
+            - {name: tmp, mountPath: /tmp}
+            - {name: init, mountPath: /docker-entrypoint-initdb.d/910-runtime.sh, subPath: 910-runtime.sh, readOnly: true}
+      volumes:
+        - {name: tmp, emptyDir: {sizeLimit: 128Mi}}
+        - {name: run, emptyDir: {sizeLimit: 16Mi}}
+        - {name: init, configMap: {name: postgres-init, defaultMode: 0555}}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+
+        resources: {requests: {storage: 50Gi}}
+---
+# Source: kubeshield/templates/migration.yaml
+apiVersion: batch/v1
+kind: Job
+metadata: {name: kubeshield-migrate-v1-b3915e6be0, namespace: kubeshield-system}
+spec:
+  backoffLimit: 8
+  activeDeadlineSeconds: 900
+  template:
+    metadata: {labels: {app: migrate, app.kubernetes.io/part-of: kubeshield}}
+    spec:
+      restartPolicy: Never
+      serviceAccountName: migrate
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: migrate
+          image: "registry.invalid/kubeshield/engine:0.1.0"
+          imagePullPolicy: IfNotPresent
+          command: [python, -m, kscore.migrate]
+          securityContext:
+            allowPrivilegeEscalation: false
+            privileged: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ['ALL']}
+          resources: {requests: {cpu: 50m, memory: 64Mi}, limits: {cpu: 500m, memory: 300Mi}}
+          env:
+            - {name: DATABASE_URL, valueFrom: {secretKeyRef: {name: kubeshield-database, key: DATABASE_URL}}}
+            - {name: REDIS_URL, valueFrom: {secretKeyRef: {name: kubeshield-runtime, key: REDIS_URL}}}
+---
+# Source: kubeshield/templates/response-controller-deployment.yaml
+apiVersion: kubeshield.ai/v1
+kind: ResponsePolicy
+metadata: {name: default, namespace: kubeshield-system}
+spec:
+  namespaces: []
+  maxTier: 1
+  allowNodeCordon: false
+  allowImageBlock: false
+  cooldownSeconds: 180

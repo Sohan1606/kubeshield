@@ -1,0 +1,88 @@
+{{- range $n := list "ebpf-agent" "detection-engine" "api-gateway" "dashboard" "response-controller" "timescaledb" "redis" "kafka" "migrate" "console-viewer" }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: {{ $n }}, namespace: {{ $.Values.namespace }}}
+automountServiceAccountToken: false
+{{- with $.Values.imagePullSecrets }}
+imagePullSecrets:
+{{ toYaml . | indent 2 }}
+{{- end }}
+{{- end }}
+{{- range $n := list "ebpf-agent" "api-gateway" "detection-engine" "response-controller" }}
+{{- if or (ne $n "ebpf-agent") $.Values.agent.enabled }}
+{{- $cluster := or (eq $n "ebpf-agent") (eq $n "api-gateway") }}
+{{- $type := ternary "ClusterRole" "Role" $cluster }}
+{{- $name := printf "%s-%s" $.Values.namespace $n }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: {{ $type }}
+metadata:
+  name: {{ $name }}
+  {{- if not $cluster }}
+  namespace: {{ $.Values.namespace }}
+  {{- end }}
+rules:
+{{- if eq $n "ebpf-agent" }}
+  - {apiGroups: [''], resources: [pods], verbs: [list]}
+{{- else if eq $n "api-gateway" }}
+  - {apiGroups: [authentication.k8s.io], resources: [tokenreviews], verbs: [create]}
+{{- else if eq $n "detection-engine" }}
+  - {apiGroups: [kubeshield.ai], resources: [applicationprofiles], verbs: [get, create, update]}
+  - {apiGroups: [kubeshield.ai], resources: [threatrules], verbs: [list]}
+{{- else }}
+  - {apiGroups: [coordination.k8s.io], resources: [leases], verbs: [create]}
+  - {apiGroups: [coordination.k8s.io], resources: [leases], resourceNames: [kubeshield-response], verbs: [get, update]}
+  - {apiGroups: [kubeshield.ai], resources: [responsepolicies], resourceNames: [default], verbs: [get]}
+{{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: {{ $type }}Binding
+metadata:
+  name: {{ $name }}
+  {{- if not $cluster }}
+  namespace: {{ $.Values.namespace }}
+  {{- end }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: {{ $type }}, name: {{ $name }}}
+subjects: [{kind: ServiceAccount, name: {{ $n }}, namespace: {{ $.Values.namespace }}}]
+{{- end }}
+{{- end }}
+{{- if and .Values.response.enforce (ge (int .Values.response.maxTier) 2) }}
+{{- if or .Values.detection.fixtures (empty .Values.response.namespaces) }}{{ fail "enforcement requires fixtures disabled and explicit, enrolled namespaces" }}{{ end }}
+{{- range $ns := .Values.response.namespaces }}
+{{- if has $ns (list "kube-system" "kube-public" "kube-node-lease" "default" "ks-fixtures" $.Values.namespace) }}{{ fail "protected namespace" }}{{ end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: kubeshield-enforce, namespace: {{ $ns }}}
+rules:
+  - apiGroups: ['']
+    resources: [pods]
+    verbs: [get, patch{{ if and $.Values.response.allowImageBlock $.Values.response.admission }}, delete{{ end }}]
+  - {apiGroups: [apps], resources: [deployments], verbs: [get, patch]}
+  - {apiGroups: [apps], resources: [replicasets], verbs: [get]}
+  - {apiGroups: [networking.k8s.io], resources: [networkpolicies], verbs: [create, get, update]}
+  {{- if $.Values.response.captureLogs }}
+  - {apiGroups: [''], resources: [pods/log], verbs: [get]}
+  {{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: kubeshield-enforce, namespace: {{ $ns }}}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: kubeshield-enforce}
+subjects: [{kind: ServiceAccount, name: response-controller, namespace: {{ $.Values.namespace }}}]
+{{- end }}
+{{- if and .Values.response.allowNodeCordon (ge (int .Values.response.maxTier) 3) }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: {{ .Values.namespace }}-cordon}
+rules: [{apiGroups: [''], resources: [nodes], verbs: [get, patch]}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: {{ .Values.namespace }}-cordon}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: {{ .Values.namespace }}-cordon}
+subjects: [{kind: ServiceAccount, name: response-controller, namespace: {{ .Values.namespace }}}]
+{{- end }}
+{{- end }}

@@ -1,0 +1,29 @@
+apiVersion: batch/v1
+kind: Job
+metadata: {name: attack-simulator, namespace: kubeshield-system}
+spec:
+  activeDeadlineSeconds: 90
+  backoffLimit: 1
+  template:
+    metadata:
+      labels: {app: attack-simulator, app.kubernetes.io/part-of: kubeshield}
+      annotations: {prometheus.io/scrape: 'true', prometheus.io/port: '19101'}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: replay
+          image: kubeshield/simulator:0.1.0
+          imagePullPolicy: Never
+          args: [--send, detection-engine:50051, --metrics-port, '19101']
+          ports: [{name: metrics, containerPort: 19101}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources: {requests: {cpu: 50m, memory: 64Mi}, limits: {cpu: 300m, memory: 256Mi}}
+          volumeMounts: [{name: fixture-identity, mountPath: /etc/kubeshield/tls, readOnly: true}]
+      volumes:
+        - {name: fixture-identity, secret: {secretName: kubeshield-simulator-tls, defaultMode: 0440}}

@@ -1,0 +1,22 @@
+FROM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS ui
+WORKDIR /ui
+COPY dashboard/package*.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY dashboard/ ./
+RUN npm run build
+FROM python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS deps
+WORKDIR /srv
+COPY detection-engine/requirements.lock /tmp/requirements.lock
+RUN python -m venv /venv && /venv/bin/pip install --no-cache-dir --require-hashes --only-binary=:all: -r /tmp/requirements.lock && /venv/bin/pip check
+FROM python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+WORKDIR /srv
+ENV PATH=/venv/bin:$PATH PYTHONPATH=/srv:/srv/detection-engine:/srv/response-controller/app PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 KS_MODE=demo OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+COPY --from=deps /venv /venv
+COPY --from=ui /ui/dist dashboard/dist/
+COPY kscore kscore/
+COPY detection-engine/app detection-engine/app/
+COPY response-controller/app response-controller/app/
+COPY rules rules/
+USER 10001:10001
+EXPOSE 8080
+CMD ["uvicorn","app.main:create","--factory","--host","0.0.0.0","--port","8080","--no-access-log","--no-proxy-headers","--ws-max-size","8192","--limit-concurrency","120"]

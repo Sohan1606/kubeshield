@@ -1,0 +1,3 @@
+# Metadata fixtures only
+
+These cases are lists of event fields, not runnable attacks. They never open the named file, initiate the named connection, mine, run a shell, use a credential or request host access. TEST-NET values and the single public IP classification are just strings. `replay.py` has no arbitrary host option. By default it emits newline-delimited records to stdout. Only opt-in replay sends a protobuf batch to the local lab or the in-namespace mTLS detector, using a separate client certificate. The detector checks the reserved namespace and the controller cannot execute cluster actions for fixture alerts. Do not enable fixture mode in production.

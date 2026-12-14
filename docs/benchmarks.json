@@ -1,0 +1,83 @@
+{
+  "protocol": "three-second offer, 100 records per batch; details in VALIDATION.md",
+  "runs": [
+    {
+      "mode": "protobuf-validation-only",
+      "target_eps": 10000,
+      "pattern": "mixed-normal",
+      "records": 30000,
+      "elapsed_s": 2.9913,
+      "observed_eps": 10029,
+      "late_by_50ms": 0,
+      "peak_lag_ms": 0.0,
+      "met_pacing": true
+    },
+    {
+      "mode": "sqlite-detect-commit",
+      "target_eps": 10000,
+      "pattern": "repeated-read",
+      "records": 30000,
+      "elapsed_s": 2.9978,
+      "observed_eps": 10007,
+      "late_by_50ms": 0,
+      "peak_lag_ms": 16.3,
+      "met_pacing": true
+    },
+    {
+      "mode": "sqlite-detect-commit",
+      "target_eps": 10000,
+      "pattern": "mixed-normal",
+      "records": 30000,
+      "elapsed_s": 3.011,
+      "observed_eps": 9964,
+      "late_by_50ms": 0,
+      "peak_lag_ms": 13.8,
+      "met_pacing": false
+    },
+    {
+      "mode": "mTLS-gRPC/Redis/one-worker/PostgreSQL",
+      "pattern": "mixed-normal",
+      "target_eps": 10000,
+      "records": 30000,
+      "acknowledged": 30000,
+      "enqueue_s": 3.0021,
+      "pending_batches_at_last_receipt": 182,
+      "elapsed_s": 6.7767,
+      "observed_eps": 4427,
+      "late_by_50ms": 29900,
+      "peak_commit_lag_ms": 3775.5,
+      "met_pacing": false
+    },
+    {
+      "mode": "mTLS-gRPC/Redis-AOF/one-worker/TimescaleDB",
+      "pattern": "mixed-normal",
+      "target_eps": 10000,
+      "records": 30000,
+      "acknowledged": 30000,
+      "enqueue_s": 2.996,
+      "pending_batches_at_last_receipt": 191,
+      "elapsed_s": 6.7867,
+      "observed_eps": 4420,
+      "late_by_50ms": 29900,
+      "peak_commit_lag_ms": 3785.4,
+      "met_pacing": false,
+      "extension": "2.32.3"
+    },
+    {
+      "mode": "mTLS-gRPC/Redis-AOF/one-worker/TimescaleDB",
+      "pattern": "mixed-normal",
+      "target_eps": 10000,
+      "records": 30000,
+      "acknowledged": 30000,
+      "enqueue_s": 3.0003,
+      "pending_batches_at_last_receipt": 193,
+      "elapsed_s": 7.0519,
+      "observed_eps": 4254,
+      "late_by_50ms": 30000,
+      "peak_commit_lag_ms": 4050.7,
+      "met_pacing": false,
+      "extension": "2.32.3",
+      "revision": "impact preview"
+    }
+  ]
+}

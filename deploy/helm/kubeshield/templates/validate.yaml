@@ -1,0 +1,18 @@
+{{- $r := .Values.response -}}
+{{- if empty .Values.network.apiCIDRs }}{{ fail "network.apiCIDRs must include explicit API endpoints" }}{{ end -}}
+{{- range concat .Values.network.apiCIDRs .Values.network.nodes .Values.network.responseDestinations -}}
+{{- if or (empty .) (hasSuffix "/0" .) }}{{ fail "unbounded destination not allowed" }}{{ end -}}
+{{- end -}}
+{{- if not (regexMatch "^https://[A-Za-z0-9.:-]+$" .Values.origin) }}{{ fail "origin must be one HTTPS origin without a path" }}{{ end -}}
+{{- if empty .Values.identities }}{{ fail "explicit server-side subject bindings are required" }}{{ end -}}
+{{- range $subject, $role := .Values.identities -}}
+{{- if not (and (has $role (list "viewer" "analyst" "admin")) (regexMatch "^(system:serviceaccount:|oidc:).+" $subject)) }}{{ fail "invalid role binding" }}{{ end -}}
+{{- end -}}
+{{- if and .Values.jwt.publicKeyConfigMap (empty .Values.jwt.issuer) }}{{ fail "issuer required for JWT verification" }}{{ end -}}
+{{- if and .Values.detection.enableModels (empty .Values.detection.modelClaim) }}{{ fail "cluster inference requires a separately reviewed model volume" }}{{ end -}}
+{{- if or (lt (int $r.maxTier) 1) (gt (int $r.maxTier) 4) }}{{ fail "invalid maxTier" }}{{ end -}}
+{{- if and $r.enforce (or .Values.detection.fixtures (empty $r.namespaces)) }}{{ fail "enforcement needs explicit namespaces and fixtures disabled" }}{{ end -}}
+{{- if and $r.admission (not (and $r.enforce $r.allowImageBlock (eq (int $r.maxTier) 4) $r.webhookSecret)) }}{{ fail "admission requires explicit enforcement, tier 4, image blocking and an incident webhook" }}{{ end -}}
+{{- if and $r.enforce (eq (int $r.maxTier) 4) (not $r.admission) }}{{ fail "tier 4 requires guarded admission" }}{{ end -}}
+{{- if and .Values.agent.enabled (lt (int .Values.agent.uid) 1) }}{{ fail "non-root sensor required" }}{{ end -}}
+{{- if or (lt (int .Values.agent.sampleHotEvery) 1) (gt (int .Values.agent.sampleHotEvery) 65536) }}{{ fail "invalid sampling interval" }}{{ end -}}

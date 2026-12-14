@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: redis, namespace: {{ .Values.namespace }}}
+spec:
+  serviceName: redis
+  replicas: 1
+  selector: {matchLabels: {app: redis}}
+  template:
+    metadata: {labels: {app: redis, app.kubernetes.io/part-of: kubeshield}}
+    spec:
+      serviceAccountName: redis
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {{ include "ks.pod" 999 | nindent 8 }}
+      containers:
+        - name: redis
+          image: {{ .Values.storage.redisImage }}
+          securityContext: {{ include "ks.container" . | nindent 12 }}
+          args: [redis-server, /run/ks/redis.conf]
+          env:
+            - {name: REDISCLI_AUTH, valueFrom: {secretKeyRef: {name: {{ .Values.secrets.cache }}, key: REDISCLI_AUTH}}}
+          ports: [{name: redis, containerPort: 6379}]
+          resources: {{ toYaml .Values.resources.redis | nindent 12 }}
+          readinessProbe: {exec: {command: [sh, -ec, 'redis-cli ping | grep PONG']}, timeoutSeconds: 4}
+          livenessProbe: {tcpSocket: {port: redis}, initialDelaySeconds: 30}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: config, mountPath: /run/ks, readOnly: true}
+      volumes:
+        - name: config
+          secret: {secretName: {{ .Values.secrets.cache }}, defaultMode: 0440, items: [{key: redis.conf, path: redis.conf}]}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{ include "ks.class" . }}
+        resources: {requests: {storage: {{ .Values.storage.redisSize }}}}

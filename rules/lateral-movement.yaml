@@ -1,0 +1,17 @@
+- rule: Service discovery burst
+  id: service-discovery
+  condition: evt.type = connect
+  distinct: fd.rport
+  threshold: 8
+  within: 15
+  output: Unexpected fan-out to multiple service ports
+  priority: ERROR
+  technique: T1046
+  severity: 6.7
+- rule: New administrative service edge
+  id: remote-service
+  condition: evt.type = connect and fd.rport in (22, 3389) and fd.rip != ""
+  output: Workload initiated a remote administration connection
+  priority: WARNING
+  technique: T1021
+  severity: 5.2

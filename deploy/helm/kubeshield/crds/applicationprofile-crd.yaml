@@ -1,0 +1,38 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata: {name: applicationprofiles.kubeshield.ai}
+spec:
+  group: kubeshield.ai
+  scope: Namespaced
+  names: {kind: ApplicationProfile, singular: applicationprofile, plural: applicationprofiles, shortNames: [ksap]}
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      additionalPrinterColumns:
+        - {name: Workload, type: string, jsonPath: .spec.workloadName}
+        - {name: Source, type: string, jsonPath: .spec.namespace}
+        - {name: Version, type: integer, jsonPath: .spec.version}
+        - {name: Phase, type: string, jsonPath: .spec.profile.status}
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              required: [workloadName, namespace, container, revision, version, profile]
+              properties:
+                workloadName: {type: string, minLength: 1, maxLength: 253}
+                namespace: {type: string, minLength: 1, maxLength: 253}
+                container: {type: string, minLength: 1, maxLength: 253}
+                revision: {type: string, minLength: 1, maxLength: 512}
+                version: {type: integer, minimum: 1}
+                profile:
+                  type: object
+                  required: [status, baseline, current]
+                  x-kubernetes-preserve-unknown-fields: true
+                  properties:
+                    status: {type: string, enum: [learning, monitoring]}
+                    baseline: {type: object, x-kubernetes-preserve-unknown-fields: true}
+                    current: {type: object, x-kubernetes-preserve-unknown-fields: true}

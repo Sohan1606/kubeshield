@@ -1,0 +1,20 @@
+- rule: Outbound transfer after sensitive access
+  id: sensitive-egress
+  condition: evt.type = connect and fd.external = true
+  sequence:
+    - evt.type in (open, openat, read) and (fd.name startswith /etc/kubernetes/pki/ or fd.name = /etc/shadow)
+  within: 30
+  output: Sensitive path and external connection closely correlated, transfer not confirmed
+  priority: CRITICAL
+  technique: T1041
+  severity: 8.6
+- rule: DNS burst
+  id: dns-fanout
+  condition: dns.name != ""
+  distinct: dns.name
+  within: 10
+  threshold: 12
+  output: Rapid changes in observed domain suffixes
+  priority: NOTICE
+  technique: T1071.004
+  severity: 2.5

@@ -1,0 +1,24 @@
+apiVersion: batch/v1
+kind: Job
+metadata: {name: kubeshield-migrate-v1-{{ include "ks.image" (list . "engine") | sha256sum | trunc 10 }}, namespace: {{ .Values.namespace }}}
+spec:
+  backoffLimit: 8
+  activeDeadlineSeconds: 900
+  template:
+    metadata: {labels: {app: migrate, app.kubernetes.io/part-of: kubeshield}}
+    spec:
+      restartPolicy: Never
+      serviceAccountName: migrate
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {{ include "ks.pod" 10001 | nindent 8 }}
+      containers:
+        - name: migrate
+          image: {{ include "ks.image" (list . "engine") }}
+          imagePullPolicy: {{ .Values.pullPolicy }}
+          command: [python, -m, kscore.migrate]
+          securityContext: {{ include "ks.container" . | nindent 12 }}
+          resources: {requests: {cpu: 50m, memory: 64Mi}, limits: {cpu: 500m, memory: 300Mi}}
+          env:
+            - {name: DATABASE_URL, valueFrom: {secretKeyRef: {name: {{ .Values.secrets.database }}, key: DATABASE_URL}}}
+            - {name: REDIS_URL, valueFrom: {secretKeyRef: {name: {{ .Values.secrets.runtime }}, key: REDIS_URL}}}

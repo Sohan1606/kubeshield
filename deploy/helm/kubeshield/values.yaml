@@ -1,0 +1,112 @@
+namespace: kubeshield-system
+createNamespace: true
+# Deliberately non-routable: select a registry you control before installing.
+registry: registry.invalid/kubeshield
+tag: '0.1.0'
+pullPolicy: IfNotPresent
+imagePullSecrets: []
+# Use a TLS ingress/reverse proxy in front of the ClusterIP dashboard.
+origin: https://kubeshield.local
+identities:
+  system:serviceaccount:kubeshield-system:console-viewer: viewer
+jwt: {issuer: '', audience: kubeshield, publicKeyConfigMap: ''}
+agent:
+  enabled: true
+  sampleHotEvery: 64
+  # The default needs 5.8+ and a runtime granting BPF + PERFMON.
+  legacySysAdmin: false
+  seccompLocalhost: ''
+  uid: 65532
+  excluded: kube-system,kube-public,kube-node-lease,kubeshield-system
+detection:
+  replicas: 3
+  maxReplicas: 9
+  hpa: true
+  shards: 16
+  learningSeconds: 1800
+  retentionDays: 7
+  enableModels: false
+  modelClaim: ''
+  trustedApi: []
+  allowedShell: []
+  fixtures: false
+gateway: {replicas: 2}
+dashboard: {replicas: 2}
+response:
+  enforce: false
+  namespaces: []
+  maxTier: 1
+  allowNodeCordon: false
+  allowImageBlock: false
+  cooldownSeconds: 180
+  captureLogs: false
+  webhookSecret: ''
+  admission: false
+  # CA bundle for kubeshield-admission-tls, base64 encoded.
+  caBundle: ''
+  evidenceBucket: ''
+  s3Endpoint: ''
+  credentialsSecret: ''
+  evidenceSize: 10Gi
+storage:
+  className: ''
+  postgresSize: 50Gi
+  redisSize: 8Gi
+  postgresImage: timescale/timescaledb:2.32.3-pg17@sha256:5e9d87b4a007faff6d15c1c9cef8dfecdb7a178a5dcc5cc01aac942504c97764
+  redisImage: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+  # The active queue is Redis Streams. This optional independent KRaft quorum
+  # has no producers/consumers and is NOT a second copy of the event stream.
+  kafka:
+    enabled: true
+    image: apache/kafka:4.1.2@sha256:5cc2a2fd93fa2687b44015eee04fb2c3edd9e526bd64bf8bec5ff1e268772e0e
+    size: 15Gi
+    clusterId: MkU3OEVBNTcwNTJENDM2Qk
+secrets:
+  runtime: kubeshield-runtime
+  database: kubeshield-database
+  cache: kubeshield-cache
+  agentTLS: kubeshield-agent-tls
+  detectorTLS: kubeshield-detector-tls
+  admissionTLS: kubeshield-admission-tls
+  # Only if using encrypted Helm input. External, pre-created Secrets preferred.
+  createDataSecrets: false
+  dbPassword: ''
+  ownerPassword: ''
+  redisPassword: ''
+network:
+  # Set to actual Kubernetes API endpoints on your cluster, including the
+  # post-DNAT address for CNIs that match it. Do not use 0.0.0.0/0.
+  apiCIDRs: ['10.96.0.1/32']
+  nodes: ['10.0.0.0/8']
+  ingressNamespace: ingress-nginx
+  observabilityNamespace: monitoring
+  responseDestinations: []
+  # Leave unset unless addresses are exclusive to the dashboard proxy and
+  # it overwrites untrusted X-Forwarded-For values. Comma-separated CIDRs.
+  trustedProxyCIDRs: ''
+otlpEndpoint: ''
+resources:
+  ebpf-agent:
+    requests: {cpu: 40m, memory: 100Mi}
+    limits: {cpu: 500m, memory: 384Mi}
+  detection-engine:
+    requests: {cpu: 250m, memory: 512Mi}
+    limits: {cpu: '2', memory: 2Gi}
+  api-gateway:
+    requests: {cpu: 125m, memory: 384Mi}
+    limits: {cpu: '1', memory: 1Gi}
+  response-controller:
+    requests: {cpu: 80m, memory: 192Mi}
+    limits: {cpu: 500m, memory: 768Mi}
+  dashboard:
+    requests: {cpu: 25m, memory: 32Mi}
+    limits: {cpu: 300m, memory: 128Mi}
+  timescaledb:
+    requests: {cpu: 300m, memory: 512Mi}
+    limits: {cpu: '2', memory: 2Gi}
+  redis:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: '1', memory: 768Mi}
+  kafka:
+    requests: {cpu: 250m, memory: 640Mi}
+    limits: {cpu: '1', memory: 1536Mi}

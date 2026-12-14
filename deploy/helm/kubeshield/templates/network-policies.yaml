@@ -1,0 +1,177 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: default-deny, namespace: {{ .Values.namespace }}}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: dns, namespace: {{ .Values.namespace }}}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}, podSelector: {matchLabels: {k8s-app: kube-dns}}}]
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: application-egress, namespace: {{ .Values.namespace }}}
+spec:
+  podSelector:
+    matchExpressions: [{key: app, operator: In, values: [api-gateway, detection-engine, response-controller, migrate]}]
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: timescaledb}}}]
+      ports: [{port: 5432}]
+    - to: [{podSelector: {matchLabels: {app: redis}}}]
+      ports: [{port: 6379}]
+    - to:
+      {{- range .Values.network.apiCIDRs }}
+        - ipBlock: {cidr: {{ . | quote }}}
+      {{- end }}
+      ports: [{port: 443}, {port: 6443}]
+    {{- if .Values.otlpEndpoint }}
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: {{ .Values.network.observabilityNamespace }}}}}]
+      ports: [{port: 4318}]
+    {{- end }}
+{{- if .Values.network.responseDestinations }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: incident-egress, namespace: {{ .Values.namespace }}}
+spec:
+  podSelector: {matchLabels: {app: response-controller}}
+  policyTypes: [Egress]
+  egress:
+    - to:
+      {{- range .Values.network.responseDestinations }}
+        - ipBlock: {cidr: {{ . | quote }}}
+      {{- end }}
+      ports: [{port: 443}, {port: 9000}]
+{{- end }}
+{{- range $n,$p := dict "redis" 6379 "timescaledb" 5432 }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: protect-{{ $n }}, namespace: {{ $.Values.namespace }}}
+spec:
+  podSelector: {matchLabels: {app: {{ $n }}}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions: [{key: app, operator: In, values: [api-gateway, detection-engine, response-controller, migrate]}]
+      ports: [{port: {{ $p }}}]
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: sensor, namespace: {{ .Values.namespace }}}
+spec:
+  podSelector:
+    matchExpressions: [{key: app, operator: In, values: [ebpf-agent, attack-simulator]}]
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: detection-engine}}}]
+      ports: [{port: 50051}]
+{{- if .Values.agent.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: inventory, namespace: {{ .Values.namespace }}}
+spec:
+  podSelector: {matchLabels: {app: ebpf-agent}}
+  policyTypes: [Egress]
+  egress:
+    - to:
+      {{- range .Values.network.apiCIDRs }}
+        - ipBlock: {cidr: {{ . | quote }}}
+      {{- end }}
+      ports: [{port: 443}, {port: 6443}]
+    {{- if .Values.otlpEndpoint }}
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: {{ .Values.network.observabilityNamespace }}}}}]
+      ports: [{port: 4318}]
+    {{- end }}
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: collect, namespace: {{ .Values.namespace }}}
+spec:
+  podSelector: {matchLabels: {app: detection-engine}}
+  policyTypes: [Ingress]
+  ingress:
+    - ports: [{port: 50051}]
+      from:
+        - podSelector: {matchLabels: {app: ebpf-agent}}
+        {{- if .Values.detection.fixtures }}
+        - podSelector: {matchLabels: {app: attack-simulator}}
+        {{- end }}
+        {{- range .Values.network.nodes }}
+        - ipBlock: {cidr: {{ . | quote }}}
+        {{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: web, namespace: {{ .Values.namespace }}}
+spec:
+  podSelector: {matchLabels: {app: dashboard}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: {{ .Values.network.ingressNamespace }}}}}]
+      ports: [{port: 8080}]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: api-gateway}}}]
+      ports: [{port: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: backend, namespace: {{ .Values.namespace }}}
+spec:
+  podSelector: {matchLabels: {app: api-gateway}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: dashboard}}}]
+      ports: [{port: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: monitoring, namespace: {{ .Values.namespace }}}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/part-of: kubeshield}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: {{ .Values.network.observabilityNamespace }}}}}]
+      ports: [{port: 8080}, {port: 8090}, {port: 19100}, {port: 19101}]
+{{- if .Values.response.admission }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: admission, namespace: {{ .Values.namespace }}}
+spec:
+  podSelector: {matchLabels: {app: response-controller}}
+  policyTypes: [Ingress]
+  ingress:
+    - ports: [{port: 8090}]
+      from:
+        {{- range .Values.network.apiCIDRs }}
+        - ipBlock: {cidr: {{ . | quote }}}
+        {{- end }}
+{{- end }}
+{{- if .Values.storage.kafka.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: broker-quorum, namespace: {{ .Values.namespace }}}
+spec:
+  podSelector: {matchLabels: {app: kafka}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: kafka}}}]
+      ports: [{port: 9092}, {port: 9093}]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: kafka}}}]
+      ports: [{port: 9092}, {port: 9093}]
+{{- end }}

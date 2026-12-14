@@ -1,0 +1,35 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata: {name: threatrules.kubeshield.ai}
+spec:
+  group: kubeshield.ai
+  scope: Namespaced
+  names: {kind: ThreatRule, singular: threatrule, plural: threatrules, shortNames: [kstr]}
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              required: [rule, condition, output, technique]
+              properties:
+                rule: {type: string, minLength: 2, maxLength: 120}
+                desc: {type: string, maxLength: 1024}
+                condition: {type: string, minLength: 1, maxLength: 1024}
+                output: {type: string, minLength: 1, maxLength: 360}
+                technique: {type: string, pattern: '^T[0-9]{4}(\.[0-9]{3})?$'}
+                severity: {type: number, minimum: 0, maximum: 10}
+                priority: {type: string, enum: [EMERGENCY, ALERT, CRITICAL, ERROR, WARNING, NOTICE, INFORMATIONAL, DEBUG], default: WARNING}
+                enabled: {type: boolean, default: true}
+                sequence: {type: array, maxItems: 5, items: {type: string, maxLength: 1024}}
+                within: {type: integer, minimum: 1, maximum: 300}
+                same_pid: {type: boolean}
+                same_path: {type: boolean}
+                distinct: {type: string, enum: [fd.rip, fd.rport, dns.name]}
+                threshold: {type: integer, minimum: 2, maximum: 64}
+                tags: {type: array, maxItems: 20, items: {type: string, maxLength: 128}}

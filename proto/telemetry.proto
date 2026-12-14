@@ -1,0 +1,14 @@
+syntax = "proto3";
+package kubeshield.v1;
+option go_package = "kubeshield.ai/agent/pkg/wire";
+// Each frame is independently acknowledged after durable enqueue. On a transport
+// failure the same UUIDs may be retried, never reconstructed with new IDs.
+service Telemetry {
+  rpc Stream(stream Batch) returns (stream Receipt);
+}
+message Batch {
+  string id = 1;
+  repeated bytes json = 2; // one UTF-8 Event per element, no argument vectors or payloads
+  string traceparent = 3;
+}
+message Receipt { string id = 1; uint32 accepted = 2; }

@@ -1,0 +1,8 @@
+KubeShield AI
+
+First-party source is provided under the Apache License, Version 2.0.
+Third-party works retain their own terms. See docs/THIRD_PARTY.md before redistribution.
+The Signal Pass illustrations in dashboard/public/scenery were drawn programmatically
+for KubeShield AI. The bundled console screenshots show only synthetic events.
+MITRE ATT&CK is a registered trademark of The MITRE Corporation. This project is
+not endorsed by The MITRE Corporation or the Kubernetes project.

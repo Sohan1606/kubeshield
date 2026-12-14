@@ -1,0 +1,1 @@
+{{ include "ks.service" (dict "root" . "name" "dashboard" "image" "dashboard" "role" "dashboard" "replicas" .Values.dashboard.replicas) }}

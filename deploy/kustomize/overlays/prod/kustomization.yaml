@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [../../base]
+labels:
+  - pairs: {environment: production}
+    includeSelectors: false
+patches:
+  - target: {kind: ConfigMap, name: kubeshield-config}
+    patch: |-
+      - {op: replace, path: /data/PUBLIC_ORIGIN, value: 'https://security.example.invalid'}
+      - {op: replace, path: /data/KS_ALLOW_FIXTURES, value: 'false'}
+      - {op: replace, path: /data/KS_ENFORCE, value: 'false'}
+  - target: {kind: HorizontalPodAutoscaler, name: detection-engine}
+    patch: |-
+      - {op: replace, path: /spec/maxReplicas, value: 15}

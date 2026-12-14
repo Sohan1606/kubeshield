@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: timescaledb, namespace: {{ .Values.namespace }}}
+spec:
+  serviceName: timescaledb
+  replicas: 1
+  selector: {matchLabels: {app: timescaledb}}
+  template:
+    metadata: {labels: {app: timescaledb, app.kubernetes.io/part-of: kubeshield}}
+    spec:
+      serviceAccountName: timescaledb
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {{ include "ks.pod" 70 | nindent 8 }}
+      terminationGracePeriodSeconds: 80
+      containers:
+        - name: timescaledb
+          image: {{ .Values.storage.postgresImage }}
+          securityContext: {{ include "ks.container" . | nindent 12 }}
+          env:
+            - {name: POSTGRES_DB, value: kubeshield}
+            - {name: POSTGRES_USER, value: ks_owner}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+            - {name: NO_TS_TUNE, value: 'true'}
+            - {name: POSTGRES_PASSWORD, valueFrom: {secretKeyRef: {name: {{ .Values.secrets.database }}, key: POSTGRES_PASSWORD}}}
+            - {name: KS_RUNTIME_PASSWORD, valueFrom: {secretKeyRef: {name: {{ .Values.secrets.database }}, key: KS_RUNTIME_PASSWORD}}}
+          args: ['postgres','-c','shared_preload_libraries=timescaledb','-c','max_connections=180','-c','timescaledb.telemetry_level=off']
+          ports: [{name: db, containerPort: 5432}]
+          resources: {{ toYaml .Values.resources.timescaledb | nindent 12 }}
+          readinessProbe: {exec: {command: [pg_isready, -U, ks_owner, -h, '127.0.0.1', -d, kubeshield]}, timeoutSeconds: 4}
+          livenessProbe: {tcpSocket: {port: db}, initialDelaySeconds: 120, failureThreshold: 6}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: run, mountPath: /var/run/postgresql}
+            - {name: tmp, mountPath: /tmp}
+            - {name: init, mountPath: /docker-entrypoint-initdb.d/910-runtime.sh, subPath: 910-runtime.sh, readOnly: true}
+      volumes:
+        - {name: tmp, emptyDir: {sizeLimit: 128Mi}}
+        - {name: run, emptyDir: {sizeLimit: 16Mi}}
+        - {name: init, configMap: {name: postgres-init, defaultMode: 0555}}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{ include "ks.class" . }}
+        resources: {requests: {storage: {{ .Values.storage.postgresSize }}}}

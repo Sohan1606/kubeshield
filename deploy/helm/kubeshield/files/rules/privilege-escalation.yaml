@@ -1,0 +1,14 @@
+- rule: Privilege escalation indicators
+  id: privilege-change
+  condition: evt.type = capset or (evt.type = setuid and user.uid != 0 and evt.arg.target = 0) or (evt.type = chmod and evt.setid = true)
+  output: Capability modification or privileged identity transition attempted
+  priority: ERROR
+  technique: T1548.001
+  severity: 7.8
+- rule: Process tracing attempted
+  id: process-trace
+  condition: evt.type = ptrace
+  output: Cross-process tracing request needs review
+  priority: WARNING
+  technique: T1055.008
+  severity: 4.7

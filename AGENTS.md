@@ -1,0 +1,8 @@
+# Working agreement for contributors and automation
+
+- Read `README.md`, `SECURITY.md`, `docs/ARCHITECTURE.md`, `docs/VALIDATION.md` and the component contract before editing. State the smallest change, affected trust boundary, validation and rollback.
+- Default to isolated synthetic fixtures and dry-run mode. Never target production, enable enforcement, alter remote data, push changes, install a cluster, delete storage or rotate credentials without explicit operator authorization. Do not implement active attack scenarios.
+- No secrets, real telemetry or session tokens in source, docs, URLs, screenshots, traces or logs. Respect `.gitignore` and `.dockerignore`; keep sensitive files outside source, review staged diffs and run secret scanning. Never use public demos as a fallback when real auth or storage fails.
+- Validate at the server; keep verified identity, RBAC, rate limiting, explicit consent, least privilege, typed events and transactional idempotency. Do not shortcut uncertain external outcomes with blind retries. Never make a dashboard permission check the only check.
+- Ask for review of dependencies, database changes and permissions. Update the right lock, source contract, migrations and generated outputs together. See `docs/CONTRIBUTING.md` for `make proto`, `make openapi`, `make render` and tests. Do not hand-edit protobuf descriptor bytes or the generated Kustomize base.
+- Keep strict TypeScript and Python type hints. Test positive, unauthorized, malformed, repeated and failure paths. Never claim a security guarantee or unmeasured throughput. Record checks not run and why. Use `make package` for the source ZIP; omit credentials, runtime files and build trees.

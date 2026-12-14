@@ -1,0 +1,53 @@
+- rule: Shell spawned in workload
+  id: shell-in-container
+  desc: Shell execution outside the operator-approved workload list
+  condition: evt.type = execve and proc.name in (sh, bash, ash, dash, zsh, ksh) and not container.shell_allowed = true
+  output: Unexpected shell in non-shell workload
+  priority: WARNING
+  technique: T1059.004
+  severity: 6.4
+- rule: Download followed by execution
+  id: download-execute
+  condition: evt.type = execve
+  sequence:
+    - evt.type = execve and proc.name in (curl, wget)
+    - evt.type = chmod and evt.executable = true
+  within: 90
+  same_path: true
+  output: Transfer client followed by permission change and execution of the changed path
+  priority: CRITICAL
+  technique: T1105
+  severity: 8.4
+- rule: Sensitive file read
+  id: sensitive-file
+  condition: evt.type in (open, openat, read) and evt.is_read = true and (fd.name = /etc/shadow or fd.name startswith /etc/kubernetes/pki/)
+  output: Attempted access to protected credential material
+  priority: ERROR
+  technique: T1552.001
+  severity: 7.6
+- rule: Reverse shell indicators
+  id: socket-shell
+  sequence:
+    - evt.type = socket
+    - evt.type = dup2 and evt.arg.target in (0, 1, 2)
+  within: 15
+  same_pid: true
+  condition: evt.type = execve and proc.name in (sh, bash, ash, dash, zsh, ksh)
+  output: Socket, stream redirection and shell observed in one process
+  priority: CRITICAL
+  technique: T1059.004
+  severity: 9.4
+- rule: Unapproved Kubernetes exec or copy
+  id: api-exec
+  condition: evt.type = execve and proc.name = kubectl and evt.verb in (exec, cp) and k8s.api_approved = false
+  output: Kubernetes command from a workload outside the API access policy
+  priority: CRITICAL
+  technique: T1609
+  severity: 8.1
+- rule: Kubernetes API credential alert
+  id: api-credential
+  condition: evt.type = api and evt.verb = denied
+  output: API authorization denial from correlated audit telemetry
+  priority: WARNING
+  technique: T1078
+  severity: 5.7

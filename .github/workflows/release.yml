@@ -1,0 +1,50 @@
+name: Release images and Helm chart
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+  security:
+    uses: ./.github/workflows/security-scan.yml
+  publish:
+    needs: [verify, security]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    environment: release
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with: {persist-credentials: false}
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
+        with: {version: v3.19.0}
+      - name: Validate tag and repository
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 2
+          echo "TAG=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          echo "REGISTRY=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - name: Build release images without registry credentials
+        run: |
+          make images
+          bash scripts/build-image.sh demo
+          cp -R deploy/helm/kubeshield "$RUNNER_TEMP/chart"
+          sed -i "s|^registry: .*|registry: $REGISTRY|;s|^tag: .*|tag: '$TAG'|" "$RUNNER_TEMP/chart/values.yaml"
+          helm lint --strict "$RUNNER_TEMP/chart"
+          helm package "$RUNNER_TEMP/chart" --version "$TAG" --app-version "$TAG" --destination "$RUNNER_TEMP"
+      - name: Publish versioned images and OCI chart to GHCR
+        env:
+          GH_PUBLISH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          export DOCKER_CONFIG="$RUNNER_TEMP/publish-client"
+          export HELM_REGISTRY_CONFIG="$RUNNER_TEMP/publish-registry.json"
+          mkdir -m 700 "$DOCKER_CONFIG"
+          printf '%s' "$GH_PUBLISH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          printf '%s' "$GH_PUBLISH_TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for image in agent engine controller dashboard simulator demo; do
+            docker push "$REGISTRY/$image:$TAG"
+          done
+          helm push "$RUNNER_TEMP/kubeshield-$TAG.tgz" "oci://$REGISTRY/charts"

@@ -1,0 +1,1630 @@
+{
+  "version": "20.1",
+  "sha256": "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5",
+  "tactics": [
+    "Initial Access",
+    "Execution",
+    "Persistence",
+    "Privilege Escalation",
+    "Defense Evasion",
+    "Credential Access",
+    "Discovery",
+    "Lateral Movement",
+    "Collection",
+    "Command and Control",
+    "Exfiltration",
+    "Impact"
+  ],
+  "techniques": [
+    {
+      "technique": "T1005",
+      "name": "Data from Local System",
+      "native": false,
+      "tactics": [
+        "Collection"
+      ],
+      "phases": [
+        "collection"
+      ],
+      "mitigations": [
+        {
+          "id": "M1057",
+          "name": "Data Loss Prevention"
+        }
+      ]
+    },
+    {
+      "technique": "T1021",
+      "name": "Remote Services",
+      "native": false,
+      "tactics": [
+        "Lateral Movement"
+      ],
+      "phases": [
+        "lateral-movement"
+      ],
+      "mitigations": [
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1027",
+          "name": "Password Policies"
+        },
+        {
+          "id": "M1032",
+          "name": "Multi-factor Authentication"
+        },
+        {
+          "id": "M1035",
+          "name": "Limit Access to Resource Over Network"
+        },
+        {
+          "id": "M1042",
+          "name": "Disable or Remove Feature or Program"
+        },
+        {
+          "id": "M1047",
+          "name": "Audit"
+        }
+      ]
+    },
+    {
+      "technique": "T1036",
+      "name": "Masquerading",
+      "native": true,
+      "tactics": [
+        "Defense Evasion"
+      ],
+      "phases": [
+        "stealth"
+      ],
+      "mitigations": [
+        {
+          "id": "M1017",
+          "name": "User Training"
+        },
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1022",
+          "name": "Restrict File and Directory Permissions"
+        },
+        {
+          "id": "M1038",
+          "name": "Execution Prevention"
+        },
+        {
+          "id": "M1040",
+          "name": "Behavior Prevention on Endpoint"
+        },
+        {
+          "id": "M1045",
+          "name": "Code Signing"
+        },
+        {
+          "id": "M1047",
+          "name": "Audit"
+        },
+        {
+          "id": "M1049",
+          "name": "Antivirus/Antimalware"
+        }
+      ]
+    },
+    {
+      "technique": "T1036.005",
+      "name": "Match Legitimate Resource Name or Location",
+      "native": true,
+      "tactics": [
+        "Defense Evasion"
+      ],
+      "phases": [
+        "stealth"
+      ],
+      "mitigations": [
+        {
+          "id": "M1022",
+          "name": "Restrict File and Directory Permissions"
+        },
+        {
+          "id": "M1038",
+          "name": "Execution Prevention"
+        },
+        {
+          "id": "M1045",
+          "name": "Code Signing"
+        }
+      ]
+    },
+    {
+      "technique": "T1036.010",
+      "name": "Masquerade Account Name",
+      "native": true,
+      "tactics": [
+        "Defense Evasion"
+      ],
+      "phases": [
+        "stealth"
+      ],
+      "mitigations": [
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1047",
+          "name": "Audit"
+        }
+      ]
+    },
+    {
+      "technique": "T1041",
+      "name": "Exfiltration Over C2 Channel",
+      "native": false,
+      "tactics": [
+        "Exfiltration"
+      ],
+      "phases": [
+        "exfiltration"
+      ],
+      "mitigations": [
+        {
+          "id": "M1031",
+          "name": "Network Intrusion Prevention"
+        },
+        {
+          "id": "M1057",
+          "name": "Data Loss Prevention"
+        }
+      ]
+    },
+    {
+      "technique": "T1046",
+      "name": "Network Service Discovery",
+      "native": true,
+      "tactics": [
+        "Discovery"
+      ],
+      "phases": [
+        "discovery"
+      ],
+      "mitigations": [
+        {
+          "id": "M1030",
+          "name": "Network Segmentation"
+        },
+        {
+          "id": "M1031",
+          "name": "Network Intrusion Prevention"
+        },
+        {
+          "id": "M1042",
+          "name": "Disable or Remove Feature or Program"
+        }
+      ]
+    },
+    {
+      "technique": "T1053",
+      "name": "Scheduled Task/Job",
+      "native": true,
+      "tactics": [
+        "Execution",
+        "Persistence",
+        "Privilege Escalation"
+      ],
+      "phases": [
+        "execution",
+        "persistence",
+        "privilege-escalation"
+      ],
+      "mitigations": [
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1022",
+          "name": "Restrict File and Directory Permissions"
+        },
+        {
+          "id": "M1026",
+          "name": "Privileged Account Management"
+        },
+        {
+          "id": "M1028",
+          "name": "Operating System Configuration"
+        },
+        {
+          "id": "M1047",
+          "name": "Audit"
+        }
+      ]
+    },
+    {
+      "technique": "T1053.007",
+      "name": "Container Orchestration Job",
+      "native": true,
+      "tactics": [
+        "Execution",
+        "Persistence",
+        "Privilege Escalation"
+      ],
+      "phases": [
+        "execution",
+        "persistence",
+        "privilege-escalation"
+      ],
+      "mitigations": [
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1026",
+          "name": "Privileged Account Management"
+        }
+      ]
+    },
+    {
+      "technique": "T1055.008",
+      "name": "Ptrace System Calls",
+      "native": false,
+      "tactics": [
+        "Privilege Escalation",
+        "Defense Evasion"
+      ],
+      "phases": [
+        "stealth",
+        "privilege-escalation"
+      ],
+      "mitigations": [
+        {
+          "id": "M1026",
+          "name": "Privileged Account Management"
+        },
+        {
+          "id": "M1040",
+          "name": "Behavior Prevention on Endpoint"
+        }
+      ]
+    },
+    {
+      "technique": "T1059",
+      "name": "Command and Scripting Interpreter",
+      "native": true,
+      "tactics": [
+        "Execution"
+      ],
+      "phases": [
+        "execution"
+      ],
+      "mitigations": [
+        {
+          "id": "M1021",
+          "name": "Restrict Web-Based Content"
+        },
+        {
+          "id": "M1026",
+          "name": "Privileged Account Management"
+        },
+        {
+          "id": "M1033",
+          "name": "Limit Software Installation"
+        },
+        {
+          "id": "M1038",
+          "name": "Execution Prevention"
+        },
+        {
+          "id": "M1040",
+          "name": "Behavior Prevention on Endpoint"
+        },
+        {
+          "id": "M1042",
+          "name": "Disable or Remove Feature or Program"
+        },
+        {
+          "id": "M1045",
+          "name": "Code Signing"
+        },
+        {
+          "id": "M1047",
+          "name": "Audit"
+        },
+        {
+          "id": "M1049",
+          "name": "Antivirus/Antimalware"
+        }
+      ]
+    },
+    {
+      "technique": "T1059.004",
+      "name": "Unix Shell",
+      "native": false,
+      "tactics": [
+        "Execution"
+      ],
+      "phases": [
+        "execution"
+      ],
+      "mitigations": [
+        {
+          "id": "M1038",
+          "name": "Execution Prevention"
+        }
+      ]
+    },
+    {
+      "technique": "T1059.013",
+      "name": "Container CLI/API",
+      "native": true,
+      "tactics": [
+        "Execution"
+      ],
+      "phases": [
+        "execution"
+      ],
+      "mitigations": [
+        {
+          "id": "M1026",
+          "name": "Privileged Account Management"
+        },
+        {
+          "id": "M1038",
+          "name": "Execution Prevention"
+        }
+      ]
+    },
+    {
+      "technique": "T1068",
+      "name": "Exploitation for Privilege Escalation",
+      "native": true,
+      "tactics": [
+        "Privilege Escalation"
+      ],
+      "phases": [
+        "privilege-escalation"
+      ],
+      "mitigations": [
+        {
+          "id": "M1019",
+          "name": "Threat Intelligence Program"
+        },
+        {
+          "id": "M1038",
+          "name": "Execution Prevention"
+        },
+        {
+          "id": "M1048",
+          "name": "Application Isolation and Sandboxing"
+        },
+        {
+          "id": "M1050",
+          "name": "Exploit Protection"
+        },
+        {
+          "id": "M1051",
+          "name": "Update Software"
+        }
+      ]
+    },
+    {
+      "technique": "T1069",
+      "name": "Permission Groups Discovery",
+      "native": true,
+      "tactics": [
+        "Discovery"
+      ],
+      "phases": [
+        "discovery"
+      ],
+      "mitigations": []
+    },
+    {
+      "technique": "T1070",
+      "name": "Indicator Removal",
+      "native": true,
+      "tactics": [
+        "Defense Evasion"
+      ],
+      "phases": [
+        "stealth"
+      ],
+      "mitigations": [
+        {
+          "id": "M1022",
+          "name": "Restrict File and Directory Permissions"
+        },
+        {
+          "id": "M1029",
+          "name": "Remote Data Storage"
+        },
+        {
+          "id": "M1041",
+          "name": "Encrypt Sensitive Information"
+        }
+      ]
+    },
+    {
+      "technique": "T1071.004",
+      "name": "DNS",
+      "native": false,
+      "tactics": [
+        "Command and Control"
+      ],
+      "phases": [
+        "command-and-control"
+      ],
+      "mitigations": [
+        {
+          "id": "M1031",
+          "name": "Network Intrusion Prevention"
+        },
+        {
+          "id": "M1037",
+          "name": "Filter Network Traffic"
+        }
+      ]
+    },
+    {
+      "technique": "T1078",
+      "name": "Valid Accounts",
+      "native": true,
+      "tactics": [
+        "Initial Access",
+        "Persistence",
+        "Privilege Escalation",
+        "Defense Evasion"
+      ],
+      "phases": [
+        "stealth",
+        "persistence",
+        "privilege-escalation",
+        "initial-access"
+      ],
+      "mitigations": [
+        {
+          "id": "M1013",
+          "name": "Application Developer Guidance"
+        },
+        {
+          "id": "M1015",
+          "name": "Active Directory Configuration"
+        },
+        {
+          "id": "M1017",
+          "name": "User Training"
+        },
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1026",
+          "name": "Privileged Account Management"
+        },
+        {
+          "id": "M1027",
+          "name": "Password Policies"
+        },
+        {
+          "id": "M1032",
+          "name": "Multi-factor Authentication"
+        },
+        {
+          "id": "M1036",
+          "name": "Account Use Policies"
+        }
+      ]
+    },
+    {
+      "technique": "T1078.001",
+      "name": "Default Accounts",
+      "native": true,
+      "tactics": [
+        "Initial Access",
+        "Persistence",
+        "Privilege Escalation",
+        "Defense Evasion"
+      ],
+      "phases": [
+        "stealth",
+        "persistence",
+        "privilege-escalation",
+        "initial-access"
+      ],
+      "mitigations": [
+        {
+          "id": "M1027",
+          "name": "Password Policies"
+        },
+        {
+          "id": "M1032",
+          "name": "Multi-factor Authentication"
+        }
+      ]
+    },
+    {
+      "technique": "T1078.003",
+      "name": "Local Accounts",
+      "native": true,
+      "tactics": [
+        "Initial Access",
+        "Persistence",
+        "Privilege Escalation",
+        "Defense Evasion"
+      ],
+      "phases": [
+        "stealth",
+        "persistence",
+        "privilege-escalation",
+        "initial-access"
+      ],
+      "mitigations": [
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1026",
+          "name": "Privileged Account Management"
+        },
+        {
+          "id": "M1027",
+          "name": "Password Policies"
+        },
+        {
+          "id": "M1032",
+          "name": "Multi-factor Authentication"
+        }
+      ]
+    },
+    {
+      "technique": "T1098",
+      "name": "Account Manipulation",
+      "native": true,
+      "tactics": [
+        "Persistence",
+        "Privilege Escalation"
+      ],
+      "phases": [
+        "persistence",
+        "privilege-escalation"
+      ],
+      "mitigations": [
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1022",
+          "name": "Restrict File and Directory Permissions"
+        },
+        {
+          "id": "M1026",
+          "name": "Privileged Account Management"
+        },
+        {
+          "id": "M1028",
+          "name": "Operating System Configuration"
+        },
+        {
+          "id": "M1030",
+          "name": "Network Segmentation"
+        },
+        {
+          "id": "M1032",
+          "name": "Multi-factor Authentication"
+        },
+        {
+          "id": "M1042",
+          "name": "Disable or Remove Feature or Program"
+        }
+      ]
+    },
+    {
+      "technique": "T1098.006",
+      "name": "Additional Container Cluster Roles",
+      "native": true,
+      "tactics": [
+        "Persistence",
+        "Privilege Escalation"
+      ],
+      "phases": [
+        "persistence",
+        "privilege-escalation"
+      ],
+      "mitigations": [
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1032",
+          "name": "Multi-factor Authentication"
+        }
+      ]
+    },
+    {
+      "technique": "T1105",
+      "name": "Ingress Tool Transfer",
+      "native": false,
+      "tactics": [
+        "Command and Control"
+      ],
+      "phases": [
+        "command-and-control"
+      ],
+      "mitigations": [
+        {
+          "id": "M1031",
+          "name": "Network Intrusion Prevention"
+        },
+        {
+          "id": "M1037",
+          "name": "Filter Network Traffic"
+        }
+      ]
+    },
+    {
+      "technique": "T1110",
+      "name": "Brute Force",
+      "native": true,
+      "tactics": [
+        "Credential Access"
+      ],
+      "phases": [
+        "credential-access"
+      ],
+      "mitigations": [
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1027",
+          "name": "Password Policies"
+        },
+        {
+          "id": "M1032",
+          "name": "Multi-factor Authentication"
+        },
+        {
+          "id": "M1036",
+          "name": "Account Use Policies"
+        }
+      ]
+    },
+    {
+      "technique": "T1110.001",
+      "name": "Password Guessing",
+      "native": true,
+      "tactics": [
+        "Credential Access"
+      ],
+      "phases": [
+        "credential-access"
+      ],
+      "mitigations": [
+        {
+          "id": "M1027",
+          "name": "Password Policies"
+        },
+        {
+          "id": "M1032",
+          "name": "Multi-factor Authentication"
+        },
+        {
+          "id": "M1036",
+          "name": "Account Use Policies"
+        },
+        {
+          "id": "M1051",
+          "name": "Update Software"
+        }
+      ]
+    },
+    {
+      "technique": "T1110.003",
+      "name": "Password Spraying",
+      "native": true,
+      "tactics": [
+        "Credential Access"
+      ],
+      "phases": [
+        "credential-access"
+      ],
+      "mitigations": [
+        {
+          "id": "M1027",
+          "name": "Password Policies"
+        },
+        {
+          "id": "M1032",
+          "name": "Multi-factor Authentication"
+        },
+        {
+          "id": "M1036",
+          "name": "Account Use Policies"
+        }
+      ]
+    },
+    {
+      "technique": "T1110.004",
+      "name": "Credential Stuffing",
+      "native": true,
+      "tactics": [
+        "Credential Access"
+      ],
+      "phases": [
+        "credential-access"
+      ],
+      "mitigations": [
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1027",
+          "name": "Password Policies"
+        },
+        {
+          "id": "M1032",
+          "name": "Multi-factor Authentication"
+        },
+        {
+          "id": "M1036",
+          "name": "Account Use Policies"
+        }
+      ]
+    },
+    {
+      "technique": "T1133",
+      "name": "External Remote Services",
+      "native": true,
+      "tactics": [
+        "Initial Access",
+        "Persistence"
+      ],
+      "phases": [
+        "persistence",
+        "initial-access"
+      ],
+      "mitigations": [
+        {
+          "id": "M1021",
+          "name": "Restrict Web-Based Content"
+        },
+        {
+          "id": "M1030",
+          "name": "Network Segmentation"
+        },
+        {
+          "id": "M1032",
+          "name": "Multi-factor Authentication"
+        },
+        {
+          "id": "M1035",
+          "name": "Limit Access to Resource Over Network"
+        },
+        {
+          "id": "M1042",
+          "name": "Disable or Remove Feature or Program"
+        }
+      ]
+    },
+    {
+      "technique": "T1136",
+      "name": "Create Account",
+      "native": true,
+      "tactics": [
+        "Persistence"
+      ],
+      "phases": [
+        "persistence"
+      ],
+      "mitigations": [
+        {
+          "id": "M1026",
+          "name": "Privileged Account Management"
+        },
+        {
+          "id": "M1028",
+          "name": "Operating System Configuration"
+        },
+        {
+          "id": "M1030",
+          "name": "Network Segmentation"
+        },
+        {
+          "id": "M1032",
+          "name": "Multi-factor Authentication"
+        }
+      ]
+    },
+    {
+      "technique": "T1136.001",
+      "name": "Local Account",
+      "native": true,
+      "tactics": [
+        "Persistence"
+      ],
+      "phases": [
+        "persistence"
+      ],
+      "mitigations": [
+        {
+          "id": "M1026",
+          "name": "Privileged Account Management"
+        },
+        {
+          "id": "M1032",
+          "name": "Multi-factor Authentication"
+        }
+      ]
+    },
+    {
+      "technique": "T1190",
+      "name": "Exploit Public-Facing Application",
+      "native": true,
+      "tactics": [
+        "Initial Access"
+      ],
+      "phases": [
+        "initial-access"
+      ],
+      "mitigations": [
+        {
+          "id": "M1016",
+          "name": "Vulnerability Scanning"
+        },
+        {
+          "id": "M1026",
+          "name": "Privileged Account Management"
+        },
+        {
+          "id": "M1030",
+          "name": "Network Segmentation"
+        },
+        {
+          "id": "M1035",
+          "name": "Limit Access to Resource Over Network"
+        },
+        {
+          "id": "M1037",
+          "name": "Filter Network Traffic"
+        },
+        {
+          "id": "M1048",
+          "name": "Application Isolation and Sandboxing"
+        },
+        {
+          "id": "M1050",
+          "name": "Exploit Protection"
+        },
+        {
+          "id": "M1051",
+          "name": "Update Software"
+        }
+      ]
+    },
+    {
+      "technique": "T1204",
+      "name": "User Execution",
+      "native": true,
+      "tactics": [
+        "Execution"
+      ],
+      "phases": [
+        "execution"
+      ],
+      "mitigations": [
+        {
+          "id": "M1017",
+          "name": "User Training"
+        },
+        {
+          "id": "M1021",
+          "name": "Restrict Web-Based Content"
+        },
+        {
+          "id": "M1031",
+          "name": "Network Intrusion Prevention"
+        },
+        {
+          "id": "M1033",
+          "name": "Limit Software Installation"
+        },
+        {
+          "id": "M1038",
+          "name": "Execution Prevention"
+        },
+        {
+          "id": "M1040",
+          "name": "Behavior Prevention on Endpoint"
+        }
+      ]
+    },
+    {
+      "technique": "T1204.003",
+      "name": "Malicious Image",
+      "native": true,
+      "tactics": [
+        "Execution"
+      ],
+      "phases": [
+        "execution"
+      ],
+      "mitigations": [
+        {
+          "id": "M1017",
+          "name": "User Training"
+        },
+        {
+          "id": "M1031",
+          "name": "Network Intrusion Prevention"
+        },
+        {
+          "id": "M1045",
+          "name": "Code Signing"
+        },
+        {
+          "id": "M1047",
+          "name": "Audit"
+        }
+      ]
+    },
+    {
+      "technique": "T1485",
+      "name": "Data Destruction",
+      "native": true,
+      "tactics": [
+        "Impact"
+      ],
+      "phases": [
+        "impact"
+      ],
+      "mitigations": [
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1032",
+          "name": "Multi-factor Authentication"
+        },
+        {
+          "id": "M1053",
+          "name": "Data Backup"
+        }
+      ]
+    },
+    {
+      "technique": "T1490",
+      "name": "Inhibit System Recovery",
+      "native": true,
+      "tactics": [
+        "Impact"
+      ],
+      "phases": [
+        "impact"
+      ],
+      "mitigations": [
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1028",
+          "name": "Operating System Configuration"
+        },
+        {
+          "id": "M1038",
+          "name": "Execution Prevention"
+        },
+        {
+          "id": "M1053",
+          "name": "Data Backup"
+        }
+      ]
+    },
+    {
+      "technique": "T1496",
+      "name": "Resource Hijacking",
+      "native": true,
+      "tactics": [
+        "Impact"
+      ],
+      "phases": [
+        "impact"
+      ],
+      "mitigations": []
+    },
+    {
+      "technique": "T1496.001",
+      "name": "Compute Hijacking",
+      "native": true,
+      "tactics": [
+        "Impact"
+      ],
+      "phases": [
+        "impact"
+      ],
+      "mitigations": []
+    },
+    {
+      "technique": "T1496.002",
+      "name": "Bandwidth Hijacking",
+      "native": true,
+      "tactics": [
+        "Impact"
+      ],
+      "phases": [
+        "impact"
+      ],
+      "mitigations": []
+    },
+    {
+      "technique": "T1498",
+      "name": "Network Denial of Service",
+      "native": true,
+      "tactics": [
+        "Impact"
+      ],
+      "phases": [
+        "impact"
+      ],
+      "mitigations": [
+        {
+          "id": "M1037",
+          "name": "Filter Network Traffic"
+        }
+      ]
+    },
+    {
+      "technique": "T1499",
+      "name": "Endpoint Denial of Service",
+      "native": true,
+      "tactics": [
+        "Impact"
+      ],
+      "phases": [
+        "impact"
+      ],
+      "mitigations": [
+        {
+          "id": "M1037",
+          "name": "Filter Network Traffic"
+        }
+      ]
+    },
+    {
+      "technique": "T1525",
+      "name": "Implant Internal Image",
+      "native": true,
+      "tactics": [
+        "Persistence"
+      ],
+      "phases": [
+        "persistence"
+      ],
+      "mitigations": [
+        {
+          "id": "M1026",
+          "name": "Privileged Account Management"
+        },
+        {
+          "id": "M1045",
+          "name": "Code Signing"
+        },
+        {
+          "id": "M1047",
+          "name": "Audit"
+        }
+      ]
+    },
+    {
+      "technique": "T1528",
+      "name": "Steal Application Access Token",
+      "native": true,
+      "tactics": [
+        "Credential Access"
+      ],
+      "phases": [
+        "credential-access"
+      ],
+      "mitigations": [
+        {
+          "id": "M1017",
+          "name": "User Training"
+        },
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1021",
+          "name": "Restrict Web-Based Content"
+        },
+        {
+          "id": "M1047",
+          "name": "Audit"
+        }
+      ]
+    },
+    {
+      "technique": "T1543",
+      "name": "Create or Modify System Process",
+      "native": true,
+      "tactics": [
+        "Persistence",
+        "Privilege Escalation"
+      ],
+      "phases": [
+        "persistence",
+        "privilege-escalation"
+      ],
+      "mitigations": [
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1022",
+          "name": "Restrict File and Directory Permissions"
+        },
+        {
+          "id": "M1026",
+          "name": "Privileged Account Management"
+        },
+        {
+          "id": "M1028",
+          "name": "Operating System Configuration"
+        },
+        {
+          "id": "M1033",
+          "name": "Limit Software Installation"
+        },
+        {
+          "id": "M1040",
+          "name": "Behavior Prevention on Endpoint"
+        },
+        {
+          "id": "M1045",
+          "name": "Code Signing"
+        },
+        {
+          "id": "M1047",
+          "name": "Audit"
+        },
+        {
+          "id": "M1054",
+          "name": "Software Configuration"
+        }
+      ]
+    },
+    {
+      "technique": "T1543.005",
+      "name": "Container Service",
+      "native": true,
+      "tactics": [
+        "Persistence",
+        "Privilege Escalation"
+      ],
+      "phases": [
+        "persistence",
+        "privilege-escalation"
+      ],
+      "mitigations": [
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1054",
+          "name": "Software Configuration"
+        }
+      ]
+    },
+    {
+      "technique": "T1548.001",
+      "name": "Setuid and Setgid",
+      "native": false,
+      "tactics": [
+        "Privilege Escalation"
+      ],
+      "phases": [
+        "privilege-escalation"
+      ],
+      "mitigations": [
+        {
+          "id": "M1028",
+          "name": "Operating System Configuration"
+        }
+      ]
+    },
+    {
+      "technique": "T1550",
+      "name": "Use Alternate Authentication Material",
+      "native": true,
+      "tactics": [
+        "Lateral Movement"
+      ],
+      "phases": [
+        "lateral-movement"
+      ],
+      "mitigations": [
+        {
+          "id": "M1013",
+          "name": "Application Developer Guidance"
+        },
+        {
+          "id": "M1015",
+          "name": "Active Directory Configuration"
+        },
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1026",
+          "name": "Privileged Account Management"
+        },
+        {
+          "id": "M1027",
+          "name": "Password Policies"
+        },
+        {
+          "id": "M1036",
+          "name": "Account Use Policies"
+        },
+        {
+          "id": "M1047",
+          "name": "Audit"
+        }
+      ]
+    },
+    {
+      "technique": "T1550.001",
+      "name": "Application Access Token",
+      "native": true,
+      "tactics": [
+        "Lateral Movement"
+      ],
+      "phases": [
+        "lateral-movement"
+      ],
+      "mitigations": [
+        {
+          "id": "M1013",
+          "name": "Application Developer Guidance"
+        },
+        {
+          "id": "M1021",
+          "name": "Restrict Web-Based Content"
+        },
+        {
+          "id": "M1036",
+          "name": "Account Use Policies"
+        },
+        {
+          "id": "M1041",
+          "name": "Encrypt Sensitive Information"
+        },
+        {
+          "id": "M1047",
+          "name": "Audit"
+        }
+      ]
+    },
+    {
+      "technique": "T1552",
+      "name": "Unsecured Credentials",
+      "native": true,
+      "tactics": [
+        "Credential Access"
+      ],
+      "phases": [
+        "credential-access"
+      ],
+      "mitigations": [
+        {
+          "id": "M1015",
+          "name": "Active Directory Configuration"
+        },
+        {
+          "id": "M1017",
+          "name": "User Training"
+        },
+        {
+          "id": "M1022",
+          "name": "Restrict File and Directory Permissions"
+        },
+        {
+          "id": "M1026",
+          "name": "Privileged Account Management"
+        },
+        {
+          "id": "M1027",
+          "name": "Password Policies"
+        },
+        {
+          "id": "M1028",
+          "name": "Operating System Configuration"
+        },
+        {
+          "id": "M1035",
+          "name": "Limit Access to Resource Over Network"
+        },
+        {
+          "id": "M1037",
+          "name": "Filter Network Traffic"
+        },
+        {
+          "id": "M1041",
+          "name": "Encrypt Sensitive Information"
+        },
+        {
+          "id": "M1047",
+          "name": "Audit"
+        },
+        {
+          "id": "M1051",
+          "name": "Update Software"
+        }
+      ]
+    },
+    {
+      "technique": "T1552.001",
+      "name": "Credentials In Files",
+      "native": true,
+      "tactics": [
+        "Credential Access"
+      ],
+      "phases": [
+        "credential-access"
+      ],
+      "mitigations": [
+        {
+          "id": "M1017",
+          "name": "User Training"
+        },
+        {
+          "id": "M1022",
+          "name": "Restrict File and Directory Permissions"
+        },
+        {
+          "id": "M1027",
+          "name": "Password Policies"
+        },
+        {
+          "id": "M1047",
+          "name": "Audit"
+        }
+      ]
+    },
+    {
+      "technique": "T1552.007",
+      "name": "Container API",
+      "native": true,
+      "tactics": [
+        "Credential Access"
+      ],
+      "phases": [
+        "credential-access"
+      ],
+      "mitigations": [
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1026",
+          "name": "Privileged Account Management"
+        },
+        {
+          "id": "M1030",
+          "name": "Network Segmentation"
+        },
+        {
+          "id": "M1035",
+          "name": "Limit Access to Resource Over Network"
+        }
+      ]
+    },
+    {
+      "technique": "T1609",
+      "name": "Container Administration Command",
+      "native": true,
+      "tactics": [
+        "Execution"
+      ],
+      "phases": [
+        "execution"
+      ],
+      "mitigations": [
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1026",
+          "name": "Privileged Account Management"
+        },
+        {
+          "id": "M1035",
+          "name": "Limit Access to Resource Over Network"
+        },
+        {
+          "id": "M1038",
+          "name": "Execution Prevention"
+        },
+        {
+          "id": "M1042",
+          "name": "Disable or Remove Feature or Program"
+        }
+      ]
+    },
+    {
+      "technique": "T1610",
+      "name": "Deploy Container",
+      "native": true,
+      "tactics": [
+        "Execution"
+      ],
+      "phases": [
+        "execution"
+      ],
+      "mitigations": [
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1030",
+          "name": "Network Segmentation"
+        },
+        {
+          "id": "M1035",
+          "name": "Limit Access to Resource Over Network"
+        },
+        {
+          "id": "M1047",
+          "name": "Audit"
+        }
+      ]
+    },
+    {
+      "technique": "T1611",
+      "name": "Escape to Host",
+      "native": true,
+      "tactics": [
+        "Privilege Escalation"
+      ],
+      "phases": [
+        "privilege-escalation"
+      ],
+      "mitigations": [
+        {
+          "id": "M1026",
+          "name": "Privileged Account Management"
+        },
+        {
+          "id": "M1038",
+          "name": "Execution Prevention"
+        },
+        {
+          "id": "M1042",
+          "name": "Disable or Remove Feature or Program"
+        },
+        {
+          "id": "M1048",
+          "name": "Application Isolation and Sandboxing"
+        },
+        {
+          "id": "M1051",
+          "name": "Update Software"
+        }
+      ]
+    },
+    {
+      "technique": "T1612",
+      "name": "Build Image on Host",
+      "native": true,
+      "tactics": [
+        "Defense Evasion"
+      ],
+      "phases": [
+        "stealth"
+      ],
+      "mitigations": [
+        {
+          "id": "M1026",
+          "name": "Privileged Account Management"
+        },
+        {
+          "id": "M1030",
+          "name": "Network Segmentation"
+        },
+        {
+          "id": "M1035",
+          "name": "Limit Access to Resource Over Network"
+        },
+        {
+          "id": "M1047",
+          "name": "Audit"
+        }
+      ]
+    },
+    {
+      "technique": "T1613",
+      "name": "Container and Resource Discovery",
+      "native": true,
+      "tactics": [
+        "Discovery"
+      ],
+      "phases": [
+        "discovery"
+      ],
+      "mitigations": [
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1030",
+          "name": "Network Segmentation"
+        },
+        {
+          "id": "M1035",
+          "name": "Limit Access to Resource Over Network"
+        }
+      ]
+    },
+    {
+      "technique": "T1685",
+      "name": "Disable or Modify Tools",
+      "native": true,
+      "tactics": [
+        "Defense Evasion"
+      ],
+      "phases": [
+        "defense-impairment"
+      ],
+      "mitigations": [
+        {
+          "id": "M1018",
+          "name": "User Account Management"
+        },
+        {
+          "id": "M1022",
+          "name": "Restrict File and Directory Permissions"
+        },
+        {
+          "id": "M1024",
+          "name": "Restrict Registry Permissions"
+        },
+        {
+          "id": "M1038",
+          "name": "Execution Prevention"
+        },
+        {
+          "id": "M1042",
+          "name": "Disable or Remove Feature or Program"
+        },
+        {
+          "id": "M1047",
+          "name": "Audit"
+        },
+        {
+          "id": "M1054",
+          "name": "Software Configuration"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+{{ if and .Values.detection.enableModels (not .Values.detection.modelClaim) }}{{ fail "enableModels requires a read-only PVC with reviewed non-synthetic model artifacts" }}{{ end }}
+{{ include "ks.service" (dict "root" . "name" "detection-engine" "image" "engine" "role" "detector" "replicas" .Values.detection.replicas) }}

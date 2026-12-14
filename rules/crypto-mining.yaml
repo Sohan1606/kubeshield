@@ -1,0 +1,7 @@
+- rule: Crypto mining indicators
+  id: mining-traffic
+  condition: fd.l4proto = stratum or dns.name contains mining-pool or dns.name contains nanopool or dns.name contains nicehash or dns.name contains minexmr
+  output: Mining protocol marker or mining-pool DNS suffix
+  priority: CRITICAL
+  technique: T1496
+  severity: 8.7

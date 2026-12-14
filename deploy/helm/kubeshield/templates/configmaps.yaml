@@ -1,0 +1,40 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: kubeshield-config, namespace: {{ .Values.namespace }}}
+data:
+  KS_MODE: cluster
+  KS_NAMESPACE: {{ .Values.namespace | quote }}
+  PUBLIC_ORIGIN: {{ .Values.origin | quote }}
+  JWT_ISSUER: {{ .Values.jwt.issuer | quote }}
+  JWT_AUDIENCE: {{ .Values.jwt.audience | quote }}
+  KS_IDENTITIES: {{ .Values.identities | toJson | quote }}
+  LEARNING_SECONDS: {{ .Values.detection.learningSeconds | quote }}
+  STREAM_SHARDS: {{ .Values.detection.shards | quote }}
+  RETENTION_DAYS: {{ .Values.detection.retentionDays | quote }}
+  RULES_DIR: /srv/rules
+  KS_ENABLE_MODELS: {{ .Values.detection.enableModels | quote }}
+  KS_TRUSTED_API: {{ join "," .Values.detection.trustedApi | quote }}
+  KS_SHELL_ALLOW: {{ join "," .Values.detection.allowedShell | quote }}
+  KS_ALLOW_FIXTURES: {{ .Values.detection.fixtures | quote }}
+  KS_ALLOW_NAMESPACES: {{ join "," .Values.response.namespaces | quote }}
+  KS_ENFORCE: {{ .Values.response.enforce | quote }}
+  KS_MAX_TIER: {{ .Values.response.maxTier | quote }}
+  KS_ALLOW_CORDON: {{ .Values.response.allowNodeCordon | quote }}
+  KS_ALLOW_IMAGE_BLOCK: {{ .Values.response.allowImageBlock | quote }}
+  KS_TRUSTED_PROXY_CIDRS: {{ .Values.network.trustedProxyCIDRs | quote }}
+  KS_CAPTURE_LOGS: {{ .Values.response.captureLogs | quote }}
+  KS_ADMISSION: {{ .Values.response.admission | quote }}
+  OTEL_EXPORTER_OTLP_ENDPOINT: {{ .Values.otlpEndpoint | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: detection-rules, namespace: {{ .Values.namespace }}}
+data:
+{{ (.Files.Glob "files/rules/*.yaml").AsConfig | indent 2 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: postgres-init, namespace: {{ .Values.namespace }}}
+data:
+  910-runtime.sh: |
+{{ .Files.Get "files/10-runtime.sh" | indent 4 }}

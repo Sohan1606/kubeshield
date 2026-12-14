@@ -1,0 +1,7 @@
+- rule: Container escape indicators
+  id: namespace-change
+  condition: evt.type = mount or (evt.type in (setns, unshare) and evt.mount_namespace = true)
+  output: Unexpected mount or mount namespace operation
+  priority: CRITICAL
+  technique: T1611
+  severity: 9.6

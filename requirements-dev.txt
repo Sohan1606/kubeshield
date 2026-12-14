@@ -1,0 +1,8 @@
+-r detection-engine/requirements.txt
+-r response-controller/requirements.txt
+-r scripts/requirements.txt
+pytest==9.2.0
+pytest-cov==7.1.0
+ruff==0.17.7
+grpcio-tools==1.86.0
+kubernetes-validate==1.37.0
